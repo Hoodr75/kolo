@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kolo/features/ledger/data/ledger_repository.dart';
 import 'package:kolo/core/dates/dates.dart';
 import 'package:kolo/core/money/money.dart';
 import 'package:kolo/features/auth/domain/auth_state.dart';
@@ -224,8 +225,17 @@ class SettingsScreen extends ConsumerWidget {
             ),
             CupertinoListSection.insetGrouped(
               backgroundColor: KoloColors.background,
-              footer: const Text('Kolo 0.1.0 · sample data'),
+              header: const Text('Data'),
+              footer: const Text('Kolo 0.1.0'),
               children: [
+                InfoTile(
+                  leading: const _SettingIcon(icon: CupertinoIcons.cloud_fill),
+                  title: 'Cloud sync',
+                  info: switch (ref.watch(syncStatusProvider)) {
+                    SyncStatus.cloud => 'On',
+                    SyncStatus.local => 'Off · sample data',
+                  },
+                ),
                 CupertinoListTile(
                   title: Text(
                     'Erase All Data',

@@ -8,6 +8,10 @@ typedef Clock = DateTime Function();
 /// Injected so tests and demos can fix "now".
 final clockProvider = Provider<Clock>((ref) => DateTime.now);
 
+/// True when Firebase initialised at startup (set in main). Tests and
+/// offline runs leave it false and use local sample data.
+final firebaseReadyProvider = Provider<bool>((ref) => false);
+
 /// Overridden in main() and in tests.
 final secureVaultProvider = Provider<SecureVault>(
   (ref) => throw UnimplementedError('secureVault'),

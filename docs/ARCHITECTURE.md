@@ -51,31 +51,42 @@ change to the screen immediately, then rolls it back if the write fails.
 **Money:** stored as integer kobo everywhere. Formatting happens only at the
 edge, in `Money`.
 
-## Backend: Firebase on Google Cloud
+## Backend: Firebase on Google Cloud (live)
 
 **No money moves in Kolo.** "Add Money" records a contribution; it never
 transfers funds. Kolo is a personal tracker with one owner per dataset, so
 **Cloud Firestore** is the right store. There is no server to run, sync
-works offline by default, and per-user security rules protect the data. A Postgres double-entry ledger is only needed once an app
-actually holds or moves money.
+works offline, and per-user security rules protect the data. A Postgres
+double-entry ledger is only needed once an app actually holds or moves
+money.
 
 ```mermaid
 flowchart LR
-  app[Kolo app] -- Firebase Auth ID token + App Check --> fs[(Cloud Firestore)]
-  app -. sign-in .-> auth[Firebase Auth<br/>Apple · Google · phone]
-  fs -- daily export --> bq[(BigQuery)]
-  fs -. triggers .-> fn[Cloud Functions<br/>optional: totals, reminders]
+  app[Kolo app] -- ID token + App Check --> fs[(Cloud Firestore<br/>africa-south1)]
+  app -. anonymous sign-in .-> auth[Firebase Auth]
+  web[kolo-portfolio.web.app] --- hosting[Firebase Hosting]
 ```
 
-| Concern | Choice |
+| Concern | What's in place |
 | --- | --- |
-| Accounts | **Firebase Auth**: Sign in with Apple, Google, or phone number. Sign-in only comes in at backup or sync time, so the app stays usable without an account. |
-| Data | **Cloud Firestore** in Native mode. All data sits under `users/{uid}`, and every read and write is owner-only. See [`firestore/firestore.rules`](../firestore/firestore.rules). |
-| Client integrity | **Firebase App Check** with App Attest on iOS and Play Integrity on Android. |
-| Offline | Firestore's on-device cache, which is on by default on mobile. Writes queue while offline and sync later. |
-| Totals | Worked out on the device. A budget period has a few hundred transactions at most. Cloud Functions are only needed for push reminders. |
-| Analytics | The managed export from Firestore to BigQuery, with no personal data in dashboards. |
-| Location | The nearest Firestore location that the Nigeria Data Protection Act 2023 allows. Decide with legal review. |
+| Project | `kolo-portfolio` on Firebase / Google Cloud. Spark (free) plan. |
+| Accounts | **Firebase Auth, anonymous.** Each install gets a private account with no sign-up form. Google or Apple sign-in can later link to it and keep the data. |
+| Data | **Cloud Firestore** (Native mode), `africa-south1` (Johannesburg), delete protection on. Everything sits under `users/{uid}`. |
+| Rules | [`firestore/firestore.rules`](../firestore/firestore.rules), deployed: owner-only access, money as integer kobo, typed and length-checked fields, no stored balances, no editing past contributions, no withdrawals from a locked goal, and owner erasure. |
+| Client integrity | **App Check**: Play Integrity on Android, App Attest with DeviceCheck fallback on iOS, and debug providers in debug builds. Turn on enforcement in the console once the release builds are registered. |
+| Offline | Firestore's on-device cache on mobile. If the cloud can't be reached on first launch, `FallbackLedgerRepository` runs the session on built-in sample data, and Settings shows "Cloud sync: Off". |
+| Hosting | The web demo is on Firebase Hosting with security headers (`firebase.json`). |
+
+### Code
+
+- [`core/firebase/firebase_options.dart`](../lib/core/firebase/firebase_options.dart): project config for web, Android and iOS.
+- [`features/ledger/data/firestore_ledger_repository.dart`](../lib/features/ledger/data/firestore_ledger_repository.dart):
+  anonymous sign-in, first-run seeding, reads (the last 120 days of
+  activity), writes, and erasure. It also holds `FallbackLedgerRepository`.
+- [`features/ledger/data/firestore_mappers.dart`](../lib/features/ledger/data/firestore_mappers.dart):
+  pure conversion between models and documents. It's unit-tested.
+- `main.dart`: starts Firebase and App Check. If Firebase can't start, the
+  app runs on sample data instead of failing.
 
 ### Data model
 
@@ -84,32 +95,38 @@ users/{uid}
   firstName, lastName, expectedIncomeKobo, periodStartDay, createdAt
 
 users/{uid}/categories/{categoryId}
-  name, icon, color, budgetKobo, isBill, sort
+  name, art, hue, budgetKobo, isBill, sort
 
 users/{uid}/transactions/{txnId}
   title, amountKobo (int > 0), kind ('expense' | 'income'),
-  categoryId?, date (timestamp), note?, recurring, createdAt, updatedAt
+  categoryId?, date (timestamp), note?, recurring
 
 users/{uid}/goals/{goalId}
-  name, icon, targetKobo, targetDate, monthlyPlanKobo, lockedUntil?, savedKobo
+  name, art, targetKobo, targetDate, monthlyPlanKobo, lockedUntil?
 
 users/{uid}/goals/{goalId}/contributions/{contributionId}
   amountKobo (non-zero; negative = withdrawal), date, label
 ```
 
-- Amounts are **integers in kobo**. The security rules reject anything else.
-- `savedKobo` on a goal is a running total. It's updated in the same Firestore
-  transaction (`runTransaction`) that writes the contribution.
-- The Activity tab queries `transactions` with `where(date >= periodStart,
-  date < periodEnd)` and `orderBy(date, desc)`. That needs only the
-  automatic single-field index.
-- IDs are generated on the client (`doc().id`), so a write retried while
-  offline can't create a duplicate.
+- **Amounts** are integers in kobo. The rules reject anything else.
+- **A goal's saved amount** is never stored. The app adds up the
+  contributions, so there's no balance a client could fake.
+- **IDs** are generated on the client, so a write retried while offline
+  can't create a duplicate.
 
-### Swapping it in
+### Operations
 
-`FirestoreLedgerRepository` will implement the existing `LedgerRepository`
-interface in `features/ledger/data/`. No screen changes. Adding it brings
-in `firebase_core`, `firebase_auth`, `cloud_firestore` and
-`firebase_app_check`, and raises the minimum iOS version to what the
-Firebase SDK requires.
+```bash
+firebase deploy --only hosting        --project kolo-portfolio   # web demo
+firebase deploy --only firestore:rules --project kolo-portfolio  # rules
+```
+
+### Next steps
+
+- Link Google or Apple sign-in to the anonymous account, so data follows a
+  person across devices.
+- Turn on App Check enforcement for Firestore after registering the
+  release signing keys (Play Integrity) and the App Attest team ID.
+- Restrict each API key in Google Cloud to its app (Android package and
+  SHA, iOS bundle ID, web referrer).
+- Run rules tests against the Firebase emulator in CI.

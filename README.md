@@ -10,9 +10,10 @@ as you save.
 **Live demo: [kolo-portfolio.web.app](https://kolo-portfolio.web.app)** (create any
 six-digit PIN; Face ID and fingerprint work in the iOS and Android builds)
 
-> Frontend preview. All data is generated sample data for a fictional person.
-> The backend (Firebase Auth and Cloud Firestore) is designed but not built
-> yet. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
+> **Backend:** Firebase on Google Cloud. Anonymous Firebase Auth and Cloud
+> Firestore in `africa-south1` (Johannesburg), with deployed security rules,
+> App Check and Hosting. The data is generated sample data for a fictional
+> person. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 > [firestore/firestore.rules](firestore/firestore.rules).
 
 | Overview | Budgets | Activity | Goals |
@@ -80,7 +81,7 @@ Details are in [docs/DESIGN.md](docs/DESIGN.md).
 flutter pub get
 flutter run                 # iOS simulator or Android emulator; biometrics need a device or simulator enrolment
 flutter run -d chrome       # interface demo; no biometrics on the web
-flutter test                # 40 tests
+flutter test                # 46 tests
 flutter analyze
 ```
 
@@ -96,8 +97,8 @@ flutter build appbundle --obfuscate --split-debug-info=build/symbols
 
 ## Stack
 
-Flutter (Cupertino) · Riverpod 3 · flutter_svg · local_auth ·
-flutter_secure_storage · crypto · intl · shared_preferences
+Flutter (Cupertino) · Riverpod 3 · Firebase (Auth, Firestore, App Check,
+Hosting) · flutter_svg · local_auth · flutter_secure_storage · crypto · intl
 
 ## Project layout
 

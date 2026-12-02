@@ -1,4 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kolo/features/ledger/data/firestore_ledger_repository.dart';
+import 'package:kolo/features/ledger/presentation/controllers/ledger_controller.dart';
 import 'package:kolo/core/providers.dart';
 import 'package:kolo/features/activity/domain/transaction.dart';
 import 'package:kolo/features/budgets/domain/budget_category.dart';
@@ -8,10 +12,10 @@ import 'package:kolo/features/ledger/domain/ledger_data.dart';
 
 /// The boundary between the app and wherever ledger data lives.
 ///
-/// Today [DemoLedgerRepository] serves generated sample data from memory.
-/// The production implementation, `FirestoreLedgerRepository`, will read and
-/// write `users/{uid}/...` in Cloud Firestore with Firebase Auth and App
-/// Check. It replaces this class without UI changes. See
+/// [FirestoreLedgerRepository] stores data in Cloud Firestore under
+/// `users/{uid}` (Firebase Auth + App Check), falling back to
+/// [DemoLedgerRepository] (sample data in memory) if the cloud isn't
+/// reachable on first load. Tests use the demo repository. See
 /// docs/ARCHITECTURE.md and firestore/firestore.rules.
 abstract interface class LedgerRepository {
   Future<LedgerData> load();
@@ -95,11 +99,31 @@ class DemoLedgerRepository implements LedgerRepository {
 /// Replace with the Firestore-backed implementation when the backend exists.
 final ledgerRepositoryProvider = Provider<LedgerRepository>((ref) {
   final clock = ref.read(clockProvider);
-  final prefs = ref.read(sharedPreferencesProvider);
-  return DemoLedgerRepository(
-    () => DemoSeed.build(
-      now: clock(),
-      startDay: prefs.getInt(PrefKeys.periodStartDay) ?? 25,
+  final startDay =
+      ref.read(sharedPreferencesProvider).getInt(PrefKeys.periodStartDay) ?? 25;
+  LedgerData seed() => DemoSeed.build(now: clock(), startDay: startDay);
+  final local = DemoLedgerRepository(seed);
+  if (!ref.read(firebaseReadyProvider)) return local;
+  return FallbackLedgerRepository(
+    FirestoreLedgerRepository(
+      firestore: FirebaseFirestore.instance,
+      auth: FirebaseAuth.instance,
+      seed: seed,
+      clock: clock,
+      periodStartDay: startDay,
     ),
+    local,
   );
+});
+
+enum SyncStatus { cloud, local }
+
+/// Whether the ledger is syncing with Firestore or running on local sample
+/// data. Read after the ledger has loaded.
+final syncStatusProvider = Provider<SyncStatus>((ref) {
+  ref.watch(ledgerProvider); // Re-evaluate once the ledger has loaded.
+  final repo = ref.watch(ledgerRepositoryProvider);
+  return repo is FallbackLedgerRepository && !repo.isFallback
+      ? SyncStatus.cloud
+      : SyncStatus.local;
 });

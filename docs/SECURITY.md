@@ -5,8 +5,9 @@ document maps what the client does today to the
 [OWASP MASVS v2](https://mas.owasp.org/MASVS/) controls. It also lists, without
 dressing them up, the gaps that need a backend or native work.
 
-> **Status:** frontend preview with sample data. There is no server yet, so
-> controls that need one are listed under *Planned*.
+> **Status:** the app syncs to Cloud Firestore (`kolo-portfolio`, africa-south1)
+> through anonymous Firebase Auth, with deployed security rules and App Check
+> wired in. Controls that still need work are listed under *Planned*.
 
 ## Summary
 
@@ -24,18 +25,18 @@ dressing them up, the gaps that need a backend or native work.
 
 ## Planned (needs a backend or native work)
 
-1. **Firestore access** is owner-only, with field validation, append-only
-   goal history, no withdrawals from a locked goal, and a recent sign-in
-   required to remove a lock. See `firestore/firestore.rules`. Test the rules
-   with the Firebase emulator in CI before launch.
+1. **Firestore rules are deployed**: owner-only access, field validation, no
+   stored balances, no editing past contributions, no withdrawals from a
+   locked goal, and owner erasure. Next, test them in CI with the Firebase
+   emulator.
 2. **Data at rest.** Firestore's offline cache is stored in the app sandbox.
    It relies on iOS Data Protection and Android file-based encryption, not
    app-level encryption. The app PIN controls who can see it in the app, not
    the file. If that isn't enough, turn off persistence or encrypt sensitive
    fields before writing them.
-3. **Attestation:** Firebase App Check (App Attest on iOS, Play Integrity on
-   Android), enforced on Firestore so only genuine app builds can reach the
-   data.
+3. **Attestation:** App Check is wired in (App Attest on iOS, Play Integrity
+   on Android). Turn on enforcement for Firestore once the release builds are
+   registered.
 4. **MASVS-RESILIENCE:** release builds with
    `--obfuscate --split-debug-info`, plus root and jailbreak, hooking and
    debugger detection (for example freeRASP). Not implemented yet.

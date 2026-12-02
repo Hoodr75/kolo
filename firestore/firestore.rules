@@ -5,17 +5,18 @@ rules_version = '2';
 // 1. Default deny. Only the signed-in owner can read or write anything
 //    under users/{uid}.
 // 2. Money is integer kobo. Types, enums and lengths are checked on write.
-// 3. A locked goal can't receive withdrawals, and its lock can only be
-//    removed after a recent sign-in (re-authentication within 5 minutes).
+// 3. A locked goal can't receive withdrawals. Past contributions can't be
+//    edited. Removing a lock is gated in the app by Face ID / PIN (accounts
+//    are anonymous, so there's no server-side re-sign-in to check).
+// 5. The owner can always delete their own data (right to erasure under the
+//    Nigeria Data Protection Act 2023); the app asks for Face ID / PIN first.
+// 4. Saved totals are never stored: the app sums the contributions, so a
+//    client can't write a fake balance.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
-    function recentlyAuthenticated() {
-      return request.time < timestamp.value(request.auth.token.auth_time * 1000)
-          + duration.value(5, 'm');
-    }
     function kobo(v) { return v is int; }
     function positiveKobo(v) { return v is int && v > 0; }
     function text(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
@@ -31,7 +32,7 @@ service cloud.firestore {
         && request.resource.data.periodStartDay is int
         && request.resource.data.periodStartDay >= 1
         && request.resource.data.periodStartDay <= 28;
-      allow delete: if isOwner(uid) && recentlyAuthenticated();
+      allow delete: if isOwner(uid);
 
       match /categories/{categoryId} {
         allow read, delete: if isOwner(uid);
@@ -53,30 +54,23 @@ service cloud.firestore {
       }
 
       match /goals/{goalId} {
-        function wasLocked() {
-          return resource.data.lockedUntil != null && request.time < resource.data.lockedUntil;
-        }
-        function lockRemoved() {
-          return wasLocked() && (request.resource.data.lockedUntil == null
-              || request.resource.data.lockedUntil != resource.data.lockedUntil);
+        function validGoal() {
+          return text(request.resource.data.name, 40)
+            && positiveKobo(request.resource.data.targetKobo)
+            && kobo(request.resource.data.monthlyPlanKobo)
+            && request.resource.data.targetDate is timestamp
+            && !('savedKobo' in request.resource.data);
         }
 
         allow read: if isOwner(uid);
-        allow create: if isOwner(uid)
-          && text(request.resource.data.name, 40)
-          && positiveKobo(request.resource.data.targetKobo)
-          && kobo(request.resource.data.monthlyPlanKobo)
-          && request.resource.data.savedKobo == 0;
-        allow update: if isOwner(uid)
-          && positiveKobo(request.resource.data.targetKobo)
-          && kobo(request.resource.data.savedKobo)
-          && request.resource.data.savedKobo >= 0
-          && (!lockRemoved() || recentlyAuthenticated());
-        allow delete: if isOwner(uid) && !wasLocked();
+        allow create, update: if isOwner(uid) && validGoal();
+        allow delete: if isOwner(uid);
 
         match /contributions/{contributionId} {
           function goal() { return get(/databases/$(database)/documents/users/$(uid)/goals/$(goalId)).data; }
-          function goalLocked() { return goal().lockedUntil != null && request.time < goal().lockedUntil; }
+          function goalLocked() {
+            return goal().get('lockedUntil', null) != null && request.time < goal().lockedUntil;
+          }
 
           allow read: if isOwner(uid);
           allow create: if isOwner(uid)
@@ -86,8 +80,9 @@ service cloud.firestore {
             && text(request.resource.data.label, 40)
             // No withdrawals from a locked goal.
             && (request.resource.data.amountKobo > 0 || !goalLocked());
-          // History is append-only.
-          allow update, delete: if false;
+          // History can't be rewritten, only erased with the account.
+          allow update: if false;
+          allow delete: if isOwner(uid);
         }
       }
     }
