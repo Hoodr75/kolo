@@ -2,6 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>app-1-964020726371-ios-c6b1f06ec52b4a3d2aa656</string>
+				<string>com.googleusercontent.apps.964020726371-47q8ehhhi14qkrsturubdr8ah15epjoi</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Kolo uses Face ID to unlock the app and confirm sensitive changes, so your balances stay private.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

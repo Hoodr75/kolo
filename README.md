@@ -10,9 +10,14 @@ as you save.
 **Live demo: [kolo-portfolio.web.app](https://kolo-portfolio.web.app)** (create any
 six-digit PIN; Face ID and fingerprint work in the iOS and Android builds)
 
-> **Backend:** Firebase on Google Cloud. Anonymous Firebase Auth and Cloud
-> Firestore in `africa-south1` (Johannesburg), with deployed security rules,
-> App Check and Hosting. The data is generated sample data for a fictional
+> **Backend:** Firebase on Google Cloud, live:
+> - Firebase Auth: anonymous accounts, plus Continue with Google.
+> - Cloud Firestore in `africa-south1` (Johannesburg), with deployed security rules.
+> - App Check, enforced.
+> - API keys locked to the app.
+> - Hosting.
+>
+> The data is generated sample data for a fictional
 > person. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 > [firestore/firestore.rules](firestore/firestore.rules).
 

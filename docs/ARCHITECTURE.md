@@ -70,10 +70,11 @@ flowchart LR
 | Concern | What's in place |
 | --- | --- |
 | Project | `kolo-portfolio` on Firebase / Google Cloud. Spark (free) plan. |
-| Accounts | **Firebase Auth, anonymous.** Each install gets a private account with no sign-up form. Google or Apple sign-in can later link to it and keep the data. |
+| Accounts | **Firebase Auth.** Each install starts on a private anonymous account with no sign-up form. **Continue with Google** (Settings → Account) links that account, so the same data follows the person to any device. If that Google account already has Kolo data, the app switches to it. |
 | Data | **Cloud Firestore** (Native mode), `africa-south1` (Johannesburg), delete protection on. Everything sits under `users/{uid}`. |
 | Rules | [`firestore/firestore.rules`](../firestore/firestore.rules), deployed: owner-only access, money as integer kobo, typed and length-checked fields, no stored balances, no editing past contributions, no withdrawals from a locked goal, and owner erasure. |
-| Client integrity | **App Check**: Play Integrity on Android, App Attest with DeviceCheck fallback on iOS, and debug providers in debug builds. Turn on enforcement in the console once the release builds are registered. |
+| Client integrity | **App Check, enforced on Firestore.** Web: reCAPTCHA Enterprise, with a key limited to Kolo's domains. Android: Play Integrity (registered). iOS: App Attest with DeviceCheck fallback. Debug builds use debug providers. Requests without a valid token are refused, even when signed in. |
+| API keys | Each key is locked to its app: web to `kolo-portfolio.web.app` and `firebaseapp.com`, Android to `com.portfolio.kolo` plus its signing SHA-1, iOS to its bundle ID. All three are limited to the five APIs Kolo uses: Auth, token refresh, Firestore, Installations and App Check. |
 | Offline | Firestore's on-device cache on mobile. If the cloud can't be reached on first launch, `FallbackLedgerRepository` runs the session on built-in sample data, and Settings shows "Cloud sync: Off". |
 | Hosting | The web demo is on Firebase Hosting with security headers (`firebase.json`). |
 
@@ -123,10 +124,11 @@ firebase deploy --only firestore:rules --project kolo-portfolio  # rules
 
 ### Next steps
 
-- Link Google or Apple sign-in to the anonymous account, so data follows a
-  person across devices.
-- Turn on App Check enforcement for Firestore after registering the
-  release signing keys (Play Integrity) and the App Attest team ID.
-- Restrict each API key in Google Cloud to its app (Android package and
-  SHA, iOS bundle ID, web referrer).
+- **Native builds under App Check enforcement:**
+  - Debug builds print a debug token. Register it in Firebase → App Check → Apps → Manage debug tokens.
+  - Android release builds need the release signing SHA-1 and SHA-256 registered: in Firebase, and on the Android API key.
+  - Play Integrity only vouches for installs from Google Play.
+  - iOS needs the Apple Team ID set in Firebase for App Attest.
+  - Until these are done, those builds fall back to local sample data, and Settings shows "Cloud sync: Off".
+- Add Sign in with Apple on iOS. App Store rules require it whenever Google sign-in is offered.
 - Run rules tests against the Firebase emulator in CI.

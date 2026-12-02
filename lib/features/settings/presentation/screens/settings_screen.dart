@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kolo/features/account/presentation/widgets/account_section.dart';
 import 'package:kolo/features/ledger/data/ledger_repository.dart';
 import 'package:kolo/core/dates/dates.dart';
 import 'package:kolo/core/money/money.dart';
@@ -114,6 +115,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+            const AccountSection(),
             CupertinoListSection.insetGrouped(
               backgroundColor: KoloColors.background,
               header: const Text('Security'),

@@ -34,13 +34,18 @@ dressing them up, the gaps that need a backend or native work.
    app-level encryption. The app PIN controls who can see it in the app, not
    the file. If that isn't enough, turn off persistence or encrypt sensitive
    fields before writing them.
-3. **Attestation:** App Check is wired in (App Attest on iOS, Play Integrity
-   on Android). Turn on enforcement for Firestore once the release builds are
-   registered.
-4. **MASVS-RESILIENCE:** release builds with
+3. **Attestation is enforced on Firestore.** Web uses reCAPTCHA Enterprise
+   and Android uses Play Integrity; both are registered. A signed-in request
+   without a valid App Check token is refused (verified). Next, register the
+   debug tokens, release SHA fingerprints and the Apple Team ID, so native
+   builds pass too.
+4. **API keys are restricted.** Each key is limited to its own app (web
+   referrers, Android package plus SHA-1, iOS bundle ID) and to five APIs.
+   Requests from other sites are refused (verified).
+5. **MASVS-RESILIENCE:** release builds with
    `--obfuscate --split-debug-info`, plus root and jailbreak, hooking and
    debugger detection (for example freeRASP). Not implemented yet.
-5. **Network:** TLS 1.2 or later only. Decide on certificate or public-key
+6. **Network:** TLS 1.2 or later only. Decide on certificate or public-key
    pinning together with how the backend rotates its certificates.
 6. **Account recovery.** "Forgot PIN" currently erases local data, because
    there is nothing to recover from. With Firebase Auth, it becomes signing

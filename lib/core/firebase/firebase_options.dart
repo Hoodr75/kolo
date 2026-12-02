@@ -32,6 +32,8 @@ abstract final class DefaultFirebaseOptions {
     messagingSenderId: '964020726371',
     projectId: 'kolo-portfolio',
     storageBucket: 'kolo-portfolio.firebasestorage.app',
+    androidClientId:
+        '964020726371-p5qcpmgkmq35h5rn4o8esna5oclmvtuk.apps.googleusercontent.com',
   );
 
   static const ios = FirebaseOptions(
@@ -41,5 +43,7 @@ abstract final class DefaultFirebaseOptions {
     projectId: 'kolo-portfolio',
     storageBucket: 'kolo-portfolio.firebasestorage.app',
     iosBundleId: 'com.portfolio.kolo',
+    iosClientId:
+        '964020726371-47q8ehhhi14qkrsturubdr8ah15epjoi.apps.googleusercontent.com',
   );
 }
