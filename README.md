@@ -7,6 +7,9 @@ Flutter and designed to Apple's Human Interface Guidelines. It's named after
 the clay *kolo* money box, and every savings goal is drawn as one that fills
 as you save.
 
+**Live demo: [kolo-portfolio.web.app](https://kolo-portfolio.web.app)** (create any
+six-digit PIN; Face ID and fingerprint work in the iOS and Android builds)
+
 > Frontend preview. All data is generated sample data for a fictional person.
 > The backend (Firebase Auth and Cloud Firestore) is designed but not built
 > yet. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
