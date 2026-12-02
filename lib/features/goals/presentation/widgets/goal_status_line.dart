@@ -14,14 +14,18 @@ class GoalStatusLine extends ConsumerWidget {
 
   String get text {
     if (goal.isComplete) return 'Goal reached';
-    if (goal.isOnTrack(now)) return 'On track for ${Dates.monthYear(goal.targetDate)}';
+    if (goal.isOnTrack(now)) {
+      return 'On track for ${Dates.monthYear(goal.targetDate)}';
+    }
     return 'Needs ${Money.format(goal.neededPerMonth(now))} a month to finish on time';
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final good = goal.isComplete || goal.isOnTrack(now);
-    final color = context.resolve(good ? KoloColors.positive : KoloColors.caution);
+    final color = context.resolve(
+      good ? KoloColors.positive : KoloColors.caution,
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -29,8 +33,8 @@ class GoalStatusLine extends ConsumerWidget {
           goal.isComplete
               ? CupertinoIcons.star_fill
               : good
-                  ? CupertinoIcons.checkmark_circle_fill
-                  : CupertinoIcons.exclamationmark_circle_fill,
+              ? CupertinoIcons.checkmark_circle_fill
+              : CupertinoIcons.exclamationmark_circle_fill,
           size: 15,
           color: color,
         ),
@@ -41,7 +45,10 @@ class GoalStatusLine extends ConsumerWidget {
                 ? text
                 : 'Needs ${amountLabel(ref, goal.neededPerMonth(now))} a month to finish on time',
             style: KoloType.footnote.copyWith(
-                color: color, fontWeight: FontWeight.w600, fontFeatures: KoloType.tabular),
+              color: color,
+              fontWeight: FontWeight.w600,
+              fontFeatures: KoloType.tabular,
+            ),
           ),
         ),
       ],

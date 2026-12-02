@@ -1,28 +1,36 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:kolo/shared/design_system/theme.dart';
+import 'package:kolo/shared/widgets/art.dart';
+import 'package:kolo/shared/widgets/motion.dart';
 
-/// Rounded content container on the grouped background.
+/// A content card. Flat by default; [elevated] adds Kolo's two-layer,
+/// clay-tinted shadow. Reserve elevation for things people act on.
 class KoloCard extends StatelessWidget {
   const KoloCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(KoloSpace.l),
+    this.padding = const EdgeInsets.all(KoloSpace.xl),
     this.onTap,
     this.semanticLabel,
+    this.elevated = false,
+    this.color,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final String? semanticLabel;
+  final bool elevated;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final card = DecoratedBox(
       decoration: BoxDecoration(
-        color: context.resolve(KoloColors.surface),
+        color: context.resolve(color ?? KoloColors.surface),
         borderRadius: KoloSpace.cardRadius,
+        boxShadow: elevated ? KoloShadows.raised(context) : null,
       ),
       child: Padding(padding: padding, child: child),
     );
@@ -30,40 +38,12 @@ class KoloCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: semanticLabel,
-      child: _Pressable(onTap: onTap!, child: card),
+      child: PressScale(onTap: onTap, child: card),
     );
   }
 }
 
-/// Dims on press, like a system list row.
-class _Pressable extends StatefulWidget {
-  const _Pressable({required this.onTap, required this.child});
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  State<_Pressable> createState() => _PressableState();
-}
-
-class _PressableState extends State<_Pressable> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onTap,
-        child: AnimatedOpacity(
-          opacity: _down ? 0.6 : 1,
-          duration: const Duration(milliseconds: 90),
-          child: widget.child,
-        ),
-      );
-}
-
-/// Section title with an optional trailing link such as "See All".
+/// Section title with an optional quiet "See all" link.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.actionLabel, this.onAction});
 
@@ -74,9 +54,9 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, KoloSpace.xl, 0, KoloSpace.s),
+      padding: const EdgeInsets.fromLTRB(2, KoloSpace.section, 0, KoloSpace.m),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Semantics(
@@ -86,10 +66,16 @@ class SectionHeader extends StatelessWidget {
           ),
           if (actionLabel != null)
             CupertinoButton(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              minimumSize: const Size(44, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              minimumSize: const Size(44, 32),
               onPressed: onAction,
-              child: Text(actionLabel!, style: KoloType.body),
+              child: Text(
+                actionLabel!,
+                style: KoloType.subheadline.copyWith(
+                  color: context.resolve(KoloColors.secondaryLabel),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
         ],
       ),
@@ -152,45 +138,50 @@ class PaceBar extends StatelessWidget {
     final track = context.resolve(KoloColors.track);
     final tick = context.resolve(KoloColors.label);
     return ExcludeSemantics(
-      child: LayoutBuilder(builder: (context, c) {
-        final w = c.maxWidth;
-        return SizedBox(
-          height: height + 6,
-          child: Stack(
-            alignment: Alignment.centerLeft,
-            children: [
-              Container(
-                height: height,
-                decoration: BoxDecoration(
-                  color: track,
-                  borderRadius: BorderRadius.circular(height),
-                ),
-              ),
-              Container(
-                height: height,
-                width: (w * value.clamp(0.0, 1.0)).clamp(value > 0 ? height : 0, w),
-                decoration: BoxDecoration(
-                  color: fill,
-                  borderRadius: BorderRadius.circular(height),
-                ),
-              ),
-              if (marker != null && marker! > 0 && marker! < 1)
-                Positioned(
-                  left: (w * marker!).clamp(1, w - 2) - 1,
-                  top: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 2,
-                    decoration: BoxDecoration(
-                      color: tick,
-                      borderRadius: BorderRadius.circular(1),
-                    ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final w = c.maxWidth;
+          return SizedBox(
+            height: height + 6,
+            child: Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                Container(
+                  height: height,
+                  decoration: BoxDecoration(
+                    color: track,
+                    borderRadius: BorderRadius.circular(height),
                   ),
                 ),
-            ],
-          ),
-        );
-      }),
+                Container(
+                  height: height,
+                  width: (w * value.clamp(0.0, 1.0)).clamp(
+                    value > 0 ? height : 0,
+                    w,
+                  ),
+                  decoration: BoxDecoration(
+                    color: fill,
+                    borderRadius: BorderRadius.circular(height),
+                  ),
+                ),
+                if (marker != null && marker! > 0 && marker! < 1)
+                  Positioned(
+                    left: (w * marker!).clamp(1, w - 2) - 1,
+                    top: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 2,
+                      decoration: BoxDecoration(
+                        color: tick,
+                        borderRadius: BorderRadius.circular(1),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -228,8 +219,11 @@ class PrimaryButton extends StatelessWidget {
                     const SizedBox(width: 8),
                   ],
                   Flexible(
-                    child: Text(label,
-                        style: KoloType.headline, textAlign: TextAlign.center),
+                    child: Text(
+                      label,
+                      style: KoloType.headline,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ],
               ),
@@ -272,7 +266,9 @@ class SecondaryButton extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
-                style: KoloType.headline.copyWith(color: context.resolve(color)),
+                style: KoloType.headline.copyWith(
+                  color: context.resolve(color),
+                ),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -298,16 +294,16 @@ class BarIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        child: CupertinoButton(
-          padding: EdgeInsets.zero,
-          minimumSize: const Size(44, 44),
-          onPressed: onPressed,
-          child: Icon(icon, size: 24),
-        ),
-      );
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    child: CupertinoButton(
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(44, 44),
+      onPressed: onPressed,
+      child: Icon(icon, size: 24),
+    ),
+  );
 }
 
 /// Placeholder block shown while data loads.
@@ -318,48 +314,62 @@ class SkeletonBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        height: height,
-        width: width,
-        decoration: BoxDecoration(
-          color: context.resolve(KoloColors.track),
-          borderRadius: BorderRadius.circular(6),
-        ),
-      );
+    height: height,
+    width: width,
+    decoration: BoxDecoration(
+      color: context.resolve(KoloColors.track),
+      borderRadius: BorderRadius.circular(6),
+    ),
+  );
 }
 
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
-    required this.icon,
     required this.title,
-    required this.message,
+    this.message,
+    this.icon,
+    this.art,
     this.action,
   });
 
-  final IconData icon;
   final String title;
-  final String message;
+  final String? message;
+  final IconData? icon;
+
+  /// A 3D icon from assets/art, shown large instead of [icon].
+  final String? art;
   final Widget? action;
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-        child: Column(
-          children: [
-            Icon(icon, size: 44, color: context.resolve(KoloColors.secondaryLabel)),
-            const SizedBox(height: KoloSpace.m),
-            Text(title, style: KoloType.title3, textAlign: TextAlign.center),
-            const SizedBox(height: KoloSpace.xs),
-            Text(
-              message,
-              style: KoloType.subheadline
-                  .copyWith(color: context.resolve(KoloColors.secondaryLabel)),
-              textAlign: TextAlign.center,
+    padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 24),
+    child: Column(
+      children: [
+        if (art != null)
+          Art(art!, size: 84)
+        else if (icon != null)
+          Icon(
+            icon,
+            size: 40,
+            color: context.resolve(KoloColors.secondaryLabel),
+          ),
+        const SizedBox(height: KoloSpace.l),
+        Text(title, style: KoloType.title3, textAlign: TextAlign.center),
+        if (message != null) ...[
+          const SizedBox(height: KoloSpace.xs),
+          Text(
+            message!,
+            style: KoloType.subheadline.copyWith(
+              color: context.resolve(KoloColors.secondaryLabel),
             ),
-            if (action != null) ...[const SizedBox(height: KoloSpace.l), action!],
-          ],
-        ),
-      );
+            textAlign: TextAlign.center,
+          ),
+        ],
+        if (action != null) ...[const SizedBox(height: KoloSpace.l), action!],
+      ],
+    ),
+  );
 }
 
 /// Short confirmation banner with an optional Undo, announced to screen
@@ -370,9 +380,12 @@ void showBanner(
   required String message,
   String? actionLabel,
   VoidCallback? onAction,
-}) =>
-    showBannerOn(Overlay.of(context, rootOverlay: true),
-        message: message, actionLabel: actionLabel, onAction: onAction);
+}) => showBannerOn(
+  Overlay.of(context, rootOverlay: true),
+  message: message,
+  actionLabel: actionLabel,
+  onAction: onAction,
+);
 
 /// Use when the calling screen is about to close: grab the root overlay
 /// first, then show the banner after the pop.
@@ -407,7 +420,11 @@ void showBannerOn(
               color: context.resolve(CupertinoColors.label),
               borderRadius: BorderRadius.circular(16),
               boxShadow: const [
-                BoxShadow(color: Color(0x33000000), blurRadius: 20, offset: Offset(0, 6)),
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 20,
+                  offset: Offset(0, 6),
+                ),
               ],
             ),
             child: Row(
@@ -416,7 +433,8 @@ void showBannerOn(
                   child: Text(
                     message,
                     style: KoloType.subheadline.copyWith(
-                        color: context.resolve(CupertinoColors.systemBackground)),
+                      color: context.resolve(CupertinoColors.systemBackground),
+                    ),
                   ),
                 ),
                 if (actionLabel != null)
@@ -430,8 +448,13 @@ void showBannerOn(
                     child: Text(
                       actionLabel,
                       style: KoloType.headline.copyWith(
-                          color: context.resolve(const CupertinoDynamicColor.withBrightness(
-                              color: Color(0xFFF2946E), darkColor: Color(0xFFA2462A)))),
+                        color: context.resolve(
+                          const CupertinoDynamicColor.withBrightness(
+                            color: Color(0xFFF2946E),
+                            darkColor: Color(0xFFA2462A),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -481,15 +504,21 @@ class _InfoTileState extends State<InfoTile> {
   Widget build(BuildContext context) {
     final stacked = MediaQuery.textScalerOf(context).scale(17) > 17 * 1.25;
     final secondary = context.resolve(KoloColors.secondaryLabel);
-    final title = Text(widget.title,
-        style: KoloType.body, maxLines: stacked ? 3 : 1, overflow: TextOverflow.ellipsis);
+    final title = Text(
+      widget.title,
+      style: KoloType.body,
+      maxLines: stacked ? 3 : 1,
+      overflow: TextOverflow.ellipsis,
+    );
     final info = widget.info == null
         ? null
-        : Text(widget.info!,
+        : Text(
+            widget.info!,
             style: KoloType.body.copyWith(color: secondary),
             maxLines: stacked ? 3 : 1,
             overflow: TextOverflow.ellipsis,
-            textAlign: stacked ? TextAlign.start : TextAlign.end);
+            textAlign: stacked ? TextAlign.start : TextAlign.end,
+          );
 
     final row = Container(
       color: _down ? context.resolve(CupertinoColors.systemGrey4) : null,
@@ -497,12 +526,18 @@ class _InfoTileState extends State<InfoTile> {
       padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 14, 10),
       child: Row(
         children: [
-          if (widget.leading != null) ...[widget.leading!, const SizedBox(width: 14)],
+          if (widget.leading != null) ...[
+            widget.leading!,
+            const SizedBox(width: 14),
+          ],
           Expanded(
             child: stacked
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [title, if (info != null) ...[const SizedBox(height: 2), info]],
+                    children: [
+                      title,
+                      if (info != null) ...[const SizedBox(height: 2), info],
+                    ],
                   )
                 : LayoutBuilder(
                     // The title gets priority; the value takes up to 45% of
@@ -514,7 +549,9 @@ class _InfoTileState extends State<InfoTile> {
                         if (info != null) ...[
                           const SizedBox(width: 12),
                           ConstrainedBox(
-                            constraints: BoxConstraints(maxWidth: c.maxWidth * 0.45),
+                            constraints: BoxConstraints(
+                              maxWidth: c.maxWidth * 0.45,
+                            ),
                             child: info,
                           ),
                         ],
@@ -522,7 +559,10 @@ class _InfoTileState extends State<InfoTile> {
                     ),
                   ),
           ),
-          if (widget.trailing != null) ...[const SizedBox(width: 6), widget.trailing!],
+          if (widget.trailing != null) ...[
+            const SizedBox(width: 6),
+            widget.trailing!,
+          ],
         ],
       ),
     );

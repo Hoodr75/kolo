@@ -14,7 +14,10 @@ class BudgetPeriod {
     var start = DateTime(day.year, day.month, startDay);
     if (start.isAfter(day)) start = DateTime(day.year, day.month - 1, startDay);
     return BudgetPeriod._(
-        start, DateTime(start.year, start.month + 1, startDay), startDay);
+      start,
+      DateTime(start.year, start.month + 1, startDay),
+      startDay,
+    );
   }
 
   /// First day, midnight.
@@ -29,8 +32,9 @@ class BudgetPeriod {
   int get lengthInDays => _daysBetween(start, end);
 
   BudgetPeriod get previous => BudgetPeriod.containing(
-      start.subtract(const Duration(days: 1)),
-      startDay: startDay);
+    start.subtract(const Duration(days: 1)),
+    startDay: startDay,
+  );
 
   BudgetPeriod get next => BudgetPeriod.containing(end, startDay: startDay);
 
@@ -54,9 +58,11 @@ class BudgetPeriod {
 
   static int _daysBetween(DateTime a, DateTime b) =>
       // Use UTC dates so daylight-saving shifts never produce an off-by-one.
-      DateTime.utc(b.year, b.month, b.day)
-          .difference(DateTime.utc(a.year, a.month, a.day))
-          .inDays;
+      DateTime.utc(
+        b.year,
+        b.month,
+        b.day,
+      ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 
   @override
   bool operator ==(Object other) =>

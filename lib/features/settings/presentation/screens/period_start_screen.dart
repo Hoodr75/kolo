@@ -9,11 +9,15 @@ class PeriodStartScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final current = ref.watch(preferencesProvider.select((p) => p.periodStartDay));
+    final current = ref.watch(
+      preferencesProvider.select((p) => p.periodStartDay),
+    );
     return CupertinoPageScaffold(
       backgroundColor: KoloColors.background,
       navigationBar: const CupertinoNavigationBar(
-          middle: Text('Period Starts'), previousPageTitle: 'Settings'),
+        middle: Text('Period Starts'),
+        previousPageTitle: 'Settings',
+      ),
       child: SafeArea(
         child: ListView(
           children: [
@@ -21,15 +25,25 @@ class PeriodStartScreen extends ConsumerWidget {
               backgroundColor: KoloColors.background,
               header: const Text('Day of the month'),
               footer: const Text(
-                  'Start your budget on payday so each period matches your salary.'),
+                'Start your budget on payday so each period matches your salary.',
+              ),
               children: [
                 for (final day in const [1, 15, 20, 25, 28])
                   CupertinoListTile(
-                    title: Text(day == 25 ? 'The 25th (common payday)' : 'The ${Dates.ordinal(day)}'),
+                    title: Text(
+                      day == 25
+                          ? 'The 25th (common payday)'
+                          : 'The ${Dates.ordinal(day)}',
+                    ),
                     trailing: day == current
-                        ? Icon(CupertinoIcons.checkmark_alt, color: context.resolve(KoloColors.clay))
+                        ? Icon(
+                            CupertinoIcons.checkmark_alt,
+                            color: context.resolve(KoloColors.clay),
+                          )
                         : null,
-                    onTap: () => ref.read(preferencesProvider.notifier).setPeriodStartDay(day),
+                    onTap: () => ref
+                        .read(preferencesProvider.notifier)
+                        .setPeriodStartDay(day),
                   ),
               ],
             ),

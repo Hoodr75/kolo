@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:kolo/features/auth/domain/pin_policy.dart';
 
@@ -43,16 +42,16 @@ class AuthState {
     bool clearLockout = false,
     String? notice,
     bool clearNotice = false,
-  }) =>
-      AuthState(
-        status: status ?? this.status,
-        biometricKind: biometricKind ?? this.biometricKind,
-        biometricsEnabled: biometricsEnabled ?? this.biometricsEnabled,
-        failedAttempts: failedAttempts ?? this.failedAttempts,
-        lockedOutUntil:
-            clearLockout ? null : (lockedOutUntil ?? this.lockedOutUntil),
-        notice: clearNotice ? null : (notice ?? this.notice),
-      );
+  }) => AuthState(
+    status: status ?? this.status,
+    biometricKind: biometricKind ?? this.biometricKind,
+    biometricsEnabled: biometricsEnabled ?? this.biometricsEnabled,
+    failedAttempts: failedAttempts ?? this.failedAttempts,
+    lockedOutUntil: clearLockout
+        ? null
+        : (lockedOutUntil ?? this.lockedOutUntil),
+    notice: clearNotice ? null : (notice ?? this.notice),
+  );
 }
 
 sealed class PinOutcome {

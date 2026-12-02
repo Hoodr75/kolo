@@ -35,7 +35,7 @@ class TransactionRow extends ConsumerWidget {
         ? '${Dates.short(txn.date)}, ${Dates.time(txn.date)}'
         : Dates.time(txn.date);
     final kindLabel = txn.isExpense ? (category?.name ?? 'Spending') : 'Income';
-    final subtitle = '$kindLabel · $when';
+    final subtitle = showDate ? '$kindLabel · $when' : kindLabel;
     final amount = AmountText(
       txn.signedAmount,
       signed: true,
@@ -51,21 +51,28 @@ class TransactionRow extends ConsumerWidget {
           '${txn.title}, ${txn.isExpense ? 'spent' : 'received'} $spoken, $kindLabel, $when',
       child: Row(
         children: [
-          CategoryBadge(txn.isExpense ? category : null, size: 40),
-          const SizedBox(width: KoloSpace.m),
+          CategoryBadge(txn.isExpense ? category : null, size: 44),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(txn.title, style: KoloType.body, maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(
+                  txn.title,
+                  style: KoloType.callout.copyWith(fontWeight: FontWeight.w500),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 2),
-                Text(subtitle, style: KoloType.footnote.copyWith(color: secondary)),
+                Text(
+                  subtitle,
+                  style: KoloType.footnote.copyWith(color: secondary),
+                ),
                 if (stacked) ...[const SizedBox(height: 4), amount],
               ],
             ),
           ),
           if (!stacked) ...[const SizedBox(width: KoloSpace.s), amount],
-          if (onTap != null) const RowChevron(),
         ],
       ),
     );

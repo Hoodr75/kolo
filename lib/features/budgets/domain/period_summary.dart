@@ -94,7 +94,8 @@ class PeriodSummary {
         continue;
       }
       final category = data.category(t.categoryId);
-      spentBy[t.categoryId ?? ''] = (spentBy[t.categoryId ?? ''] ?? 0) + t.amount;
+      spentBy[t.categoryId ?? ''] =
+          (spentBy[t.categoryId ?? ''] ?? 0) + t.amount;
       if (category?.isBill ?? false) {
         billsSpent += t.amount;
       } else {
@@ -115,18 +116,23 @@ class PeriodSummary {
     final previous = period.previous;
     final cutoff = previous.start.add(Duration(days: todayIndex + 1));
     final previousAtSameDay = data.transactions
-        .where((t) =>
-            t.isExpense &&
-            !(data.category(t.categoryId)?.isBill ?? false) &&
-            previous.contains(t.date) &&
-            t.date.isBefore(cutoff))
+        .where(
+          (t) =>
+              t.isExpense &&
+              !(data.category(t.categoryId)?.isBill ?? false) &&
+              previous.contains(t.date) &&
+              t.date.isBefore(cutoff),
+        )
         .fold(0, (sum, t) => sum + t.amount);
-    final hasPrevious =
-        data.transactions.any((t) => previous.contains(t.date));
+    final hasPrevious = data.transactions.any((t) => previous.contains(t.date));
 
     final categories = [
       for (final c in data.categories)
-        CategoryProgress(category: c, spent: spentBy[c.id] ?? 0, elapsed: elapsed),
+        CategoryProgress(
+          category: c,
+          spent: spentBy[c.id] ?? 0,
+          elapsed: elapsed,
+        ),
     ];
 
     return PeriodSummary._(
@@ -138,8 +144,9 @@ class PeriodSummary {
           .where((c) => !c.isBill)
           .fold(0, (sum, c) => sum + c.budget),
       everydaySpent: everydaySpent,
-      billsBudget:
-          data.categories.where((c) => c.isBill).fold(0, (s, c) => s + c.budget),
+      billsBudget: data.categories
+          .where((c) => c.isBill)
+          .fold(0, (s, c) => s + c.budget),
       billsSpent: billsSpent,
       savingsPlanned: data.goals
           .where((g) => !g.isComplete)
@@ -185,9 +192,8 @@ class PeriodSummary {
 
   /// Everyday spending compared with the previous period at the same day.
   /// Negative means less than last time.
-  int? get changeVersusPrevious => previousAtSameDay == null
-      ? null
-      : everydaySpent - previousAtSameDay!;
+  int? get changeVersusPrevious =>
+      previousAtSameDay == null ? null : everydaySpent - previousAtSameDay!;
 
   /// Ideal everyday spending by today if spread evenly over the period.
   int get idealToDate =>
@@ -200,10 +206,9 @@ class PeriodSummary {
       categories.where((c) => c.category.isBill).toList();
 
   /// Categories to surface on Overview, worst first.
-  List<CategoryProgress> get needingAttention => categories
-      .where((c) => c.status.needsAttention)
-      .toList()
-    ..sort((a, b) => b.ratio.compareTo(a.ratio));
+  List<CategoryProgress> get needingAttention =>
+      categories.where((c) => c.status.needsAttention).toList()
+        ..sort((a, b) => b.ratio.compareTo(a.ratio));
 
   /// One plain sentence for the pace chart, written for screen readers too.
   String paceSentence() {
@@ -215,7 +220,9 @@ class PeriodSummary {
           ? '${Money.format(-diff)} under pace for this point in the period.'
           : '${Money.format(diff)} over pace for this point in the period.';
     }
-    if (change.abs() < 100000) return 'About the same as this time last period.';
+    if (change.abs() < 100000) {
+      return 'About the same as this time last period.';
+    }
     return change < 0
         ? '${Money.format(-change)} less than this time last period.'
         : '${Money.format(change)} more than this time last period.';

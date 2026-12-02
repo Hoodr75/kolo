@@ -44,9 +44,14 @@ class TransactionDetailScreen extends ConsumerWidget {
       ),
       child: SafeArea(
         child: ListView(
-          padding: EdgeInsets.symmetric(horizontal: context.pageInset, vertical: KoloSpace.xl),
+          padding: EdgeInsets.symmetric(
+            horizontal: context.pageInset,
+            vertical: KoloSpace.xl,
+          ),
           children: [
-            Center(child: CategoryBadge(t.isExpense ? category : null, size: 60)),
+            Center(
+              child: CategoryBadge(t.isExpense ? category : null, size: 60),
+            ),
             const SizedBox(height: KoloSpace.m),
             Text(t.title, style: KoloType.title3, textAlign: TextAlign.center),
             const SizedBox(height: KoloSpace.xs),
@@ -63,8 +68,9 @@ class TransactionDetailScreen extends ConsumerWidget {
             Text(
               '${Dates.full(t.date)} at ${Dates.time(t.date)}',
               textAlign: TextAlign.center,
-              style: KoloType.subheadline
-                  .copyWith(color: context.resolve(KoloColors.secondaryLabel)),
+              style: KoloType.subheadline.copyWith(
+                color: context.resolve(KoloColors.secondaryLabel),
+              ),
             ),
             const SizedBox(height: KoloSpace.xl),
             CupertinoListSection.insetGrouped(
@@ -86,11 +92,16 @@ class TransactionDetailScreen extends ConsumerWidget {
                         ),
                       );
                       if (picked != null && picked != t.categoryId) {
-                        await ref.read(ledgerProvider.notifier).recategorise(t, picked);
+                        await ref
+                            .read(ledgerProvider.notifier)
+                            .recategorise(t, picked);
                       }
                     },
                   ),
-                InfoTile(title: 'Type', info: t.isExpense ? 'Expense' : 'Income'),
+                InfoTile(
+                  title: 'Type',
+                  info: t.isExpense ? 'Expense' : 'Income',
+                ),
                 if (t.recurring)
                   const InfoTile(title: 'Repeats', info: 'Every period'),
                 if (t.note != null)
@@ -109,7 +120,9 @@ class TransactionDetailScreen extends ConsumerWidget {
                 final confirmed = await showCupertinoModalPopup<bool>(
                   context: context,
                   builder: (context) => CupertinoActionSheet(
-                    message: const Text('This transaction will be removed from your budgets.'),
+                    message: const Text(
+                      'This transaction will be removed from your budgets.',
+                    ),
                     actions: [
                       CupertinoActionSheetAction(
                         isDestructiveAction: true,
@@ -129,10 +142,12 @@ class TransactionDetailScreen extends ConsumerWidget {
                 final overlay = Overlay.of(context, rootOverlay: true);
                 Navigator.of(context).pop();
                 await ledger.deleteTransaction(t);
-                showBannerOn(overlay,
-                    message: 'Transaction deleted',
-                    actionLabel: 'Undo',
-                    onAction: () => ledger.addTransaction(t));
+                showBannerOn(
+                  overlay,
+                  message: 'Transaction deleted',
+                  actionLabel: 'Undo',
+                  onAction: () => ledger.addTransaction(t),
+                );
               },
             ),
           ],

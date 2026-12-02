@@ -56,7 +56,9 @@ class _MoveMoneySheetState extends ConsumerState<MoveMoneySheet> {
     final v = _value;
     if (v == null || !_valid) return;
     setState(() => _saving = true);
-    await ref.read(ledgerProvider.notifier).contribute(
+    await ref
+        .read(ledgerProvider.notifier)
+        .contribute(
           widget.goal.id,
           widget.withdraw ? -v : v,
           widget.withdraw ? 'Withdrawal' : 'Top-up',
@@ -66,19 +68,22 @@ class _MoveMoneySheetState extends ConsumerState<MoveMoneySheet> {
     final hidden = ref.read(preferencesProvider).hideAmounts;
     final overlay = Overlay.of(context, rootOverlay: true);
     Navigator.of(context).pop();
-    showBannerOn(overlay,
-        message: hidden
-            ? (widget.withdraw ? 'Withdrawal recorded' : 'Money added')
-            : widget.withdraw
-                ? 'Withdrew ${Money.format(v)} from ${widget.goal.name}'
-                : 'Added ${Money.format(v)} to ${widget.goal.name}');
+    showBannerOn(
+      overlay,
+      message: hidden
+          ? (widget.withdraw ? 'Withdrawal recorded' : 'Money added')
+          : widget.withdraw
+          ? 'Withdrew ${Money.format(v)} from ${widget.goal.name}'
+          : 'Added ${Money.format(v)} to ${widget.goal.name}',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final g = widget.goal;
     final value = _value ?? 0;
-    final preview = ((g.saved + (widget.withdraw ? -value : value)) / g.target).clamp(0.0, 1.0);
+    final preview = ((g.saved + (widget.withdraw ? -value : value)) / g.target)
+        .clamp(0.0, 1.0);
     final secondary = context.resolve(KoloColors.secondaryLabel);
 
     return SheetScaffold(
@@ -107,7 +112,9 @@ class _MoveMoneySheetState extends ConsumerState<MoveMoneySheet> {
                     : '${Money.format(g.remaining)} to go'),
             textAlign: TextAlign.center,
             style: KoloType.subheadline.copyWith(
-              color: _error != null ? context.resolve(KoloColors.negative) : secondary,
+              color: _error != null
+                  ? context.resolve(KoloColors.negative)
+                  : secondary,
             ),
           ),
         ),
@@ -118,22 +125,22 @@ class _MoveMoneySheetState extends ConsumerState<MoveMoneySheet> {
             spacing: KoloSpace.s,
             runSpacing: KoloSpace.s,
             children: [
-              for (final quick in {g.monthlyPlan, g.neededPerMonth(ref.read(clockProvider)())}
-                  .where((q) => q > 0))
+              for (final quick in {
+                g.monthlyPlan,
+                g.neededPerMonth(ref.read(clockProvider)()),
+              }.where((q) => q > 0))
                 CupertinoButton.tinted(
                   sizeStyle: CupertinoButtonSize.medium,
                   onPressed: () => setState(
-                      () => _amount.text = Money.groupDigits('${quick ~/ 100}')),
+                    () => _amount.text = Money.groupDigits('${quick ~/ 100}'),
+                  ),
                   child: Text(Money.format(quick)),
                 ),
             ],
           ),
         ],
         const SizedBox(height: KoloSpace.xl),
-        GroupFootnote(
-          'Kolo records this against your goal so your plan stays accurate. It doesn’t '
-          'move money between bank accounts.',
-        ),
+        const GroupFootnote('Recorded in Kolo. No money moves.'),
       ],
     );
   }

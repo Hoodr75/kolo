@@ -35,11 +35,24 @@ void main() {
         f.formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: s));
     expect(type('250000').text, '250,000');
     expect(type('00012a3').text, '123');
-    expect(type('12345678901').text, '', reason: 'over 10 digits keeps the old value');
+    expect(
+      type('12345678901').text,
+      '',
+      reason: 'over 10 digits keeps the old value',
+    );
   });
 
   test('ordinals', () {
-    expect([1, 2, 3, 11, 12, 13, 21, 22, 25].map(Dates.ordinal).toList(),
-        ['1st', '2nd', '3rd', '11th', '12th', '13th', '21st', '22nd', '25th']);
+    expect([1, 2, 3, 11, 12, 13, 21, 22, 25].map(Dates.ordinal).toList(), [
+      '1st',
+      '2nd',
+      '3rd',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '25th',
+    ]);
   });
 }

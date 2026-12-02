@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kolo/shared/widgets/art.dart';
+import 'package:kolo/features/goals/presentation/widgets/goal_tile.dart';
 import 'package:kolo/core/dates/dates.dart';
 import 'package:kolo/core/money/money.dart';
 import 'package:kolo/core/providers.dart';
@@ -26,7 +28,9 @@ class GoalDetailScreen extends ConsumerWidget {
     final now = ref.watch(clockProvider)();
     final hidden = ref.watch(preferencesProvider.select((p) => p.hideAmounts));
     if (goal == null) {
-      return const CupertinoPageScaffold(child: Center(child: CupertinoActivityIndicator()));
+      return const CupertinoPageScaffold(
+        child: Center(child: CupertinoActivityIndicator()),
+      );
     }
 
     final secondary = context.resolve(KoloColors.secondaryLabel);
@@ -60,114 +64,173 @@ class GoalDetailScreen extends ConsumerWidget {
           ),
         );
         if (!(breakIt ?? false) || !context.mounted) return;
-        final confirmed = await confirmIdentity(context, ref,
-            reason: 'Confirm it’s you to break the lock on ${goal.name}.');
+        final confirmed = await confirmIdentity(
+          context,
+          ref,
+          reason: 'Confirm it’s you to break the lock on ${goal.name}.',
+        );
         if (!confirmed || !context.mounted) return;
         await ref.read(ledgerProvider.notifier).breakLock(goal.id);
         if (!context.mounted) return;
       }
       await presentSheet<void>(
-          context, (c) => MoveMoneySheet(goal: goal, withdraw: true, controller: c));
+        context,
+        (c) => MoveMoneySheet(goal: goal, withdraw: true, controller: c),
+      );
     }
 
     return LargeTitlePage(
       title: goal.name,
       previousPageTitle: 'Goals',
       children: [
-        KoloCard(
-          padding: const EdgeInsets.all(KoloSpace.xl),
-          child: Column(
+        const SizedBox(height: KoloSpace.s),
+        Center(
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              KoloVessel(
-                progress: goal.progress,
-                size: 112,
-                semanticLabel: '$percent percent of ${goal.name} saved',
+              Container(
+                width: 200,
+                height: 200,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: context.resolve(KoloColors.clayWash),
+                ),
               ),
-              const SizedBox(height: KoloSpace.l),
-              ExcludeSemantics(
-                child: Text('$percent%',
-                    style: KoloType.largeTitle.copyWith(fontFeatures: KoloType.tabular)),
+              Hero(
+                tag: goalVesselTag(goal.id),
+                child: KoloVessel(
+                  progress: goal.progress,
+                  size: 128,
+                  semanticLabel: '$percent percent of ${goal.name} saved',
+                ),
               ),
-              Wrap(
-                alignment: WrapAlignment.center,
-                children: [
-                  AmountText(goal.saved,
-                      style: KoloType.body.copyWith(fontWeight: FontWeight.w600),
-                      semanticPrefix: 'Saved '),
-                  Text(' saved of ', style: KoloType.body.copyWith(color: secondary)),
-                  AmountText(goal.target,
-                      style: KoloType.body.copyWith(color: secondary),
-                      semanticPrefix: 'of a target of '),
-                ],
-              ),
-              const SizedBox(height: KoloSpace.m),
-              Center(child: IntrinsicWidth(child: GoalStatusLine(goal: goal, now: now))),
+              Positioned(right: 6, top: 10, child: Art(goal.art, size: 54)),
             ],
           ),
         ),
         const SizedBox(height: KoloSpace.l),
-        PrimaryButton(
-          label: 'Add Money',
-          icon: CupertinoIcons.arrow_down_circle_fill,
-          onPressed: () => presentSheet<void>(
-              context, (c) => MoveMoneySheet(goal: goal, withdraw: false, controller: c)),
-        ),
-        const SizedBox(height: KoloSpace.s),
-        SecondaryButton(
-          label: 'Withdraw',
-          icon: locked ? CupertinoIcons.lock_fill : CupertinoIcons.arrow_up_circle,
-          onPressed: goal.saved > 0 ? withdraw : null,
-        ),
-        const SectionHeader('Plan'),
-        RowGroup(separatorInset: KoloSpace.l, children: [
-          _Fact(label: 'Target date', value: Text(Dates.full(goal.targetDate))),
-          _Fact(label: 'Monthly plan', value: _FactAmount(goal.monthlyPlan)),
-          _Fact(label: 'Needed each month', value: _FactAmount(goal.neededPerMonth(now))),
-          if (finish != null)
-            _Fact(label: 'Finishes at this pace', value: Text(Dates.monthYear(finish))),
-          _Fact(
-            label: 'Lock',
-            value: Text(locked ? 'Until ${Dates.short(goal.lockedUntil!)}' : 'Off'),
+        Center(
+          child: ExcludeSemantics(
+            child: Text(
+              '$percent%',
+              style: KoloType.hero.copyWith(fontFeatures: KoloType.tabular),
+            ),
           ),
-        ]),
-        const SectionHeader('History'),
-        if (goal.contributions.isEmpty)
-          const EmptyState(
-            icon: CupertinoIcons.tray,
-            title: 'No money in yet',
-            message: 'Add money to start filling this kolo.',
-          )
-        else
-          RowGroup(children: [
-            for (final c in goal.contributions)
-              TapRow(
-                semanticLabel: '${c.label}, ${c.amount >= 0 ? 'added' : 'withdrew'} '
-                    '${hidden ? 'amount hidden' : Money.spoken(c.amount.abs())}, ${Dates.full(c.date)}',
-                child: Row(
-                  children: [
-                    IconBadge(
-                      icon: c.amount >= 0
-                          ? CupertinoIcons.arrow_down_circle_fill
-                          : CupertinoIcons.arrow_up_circle_fill,
-                      color: c.amount >= 0 ? KoloColors.clay : KoloColors.secondaryLabel,
-                      size: 40,
-                    ),
-                    const SizedBox(width: KoloSpace.m),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(c.label, style: KoloType.body),
-                          Text(Dates.full(c.date),
-                              style: KoloType.footnote.copyWith(color: secondary)),
-                        ],
-                      ),
-                    ),
-                    AmountText(c.amount, signed: true),
-                  ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${amountLabel(ref, goal.saved, short: true)} of ${amountLabel(ref, goal.target, short: true)}',
+          textAlign: TextAlign.center,
+          style: KoloType.subheadline.copyWith(
+            color: secondary,
+            fontFeatures: KoloType.tabular,
+          ),
+        ),
+        const SizedBox(height: KoloSpace.m),
+        Center(
+          child: IntrinsicWidth(
+            child: GoalStatusLine(goal: goal, now: now),
+          ),
+        ),
+        const SizedBox(height: KoloSpace.xxl),
+        Row(
+          children: [
+            Expanded(
+              child: PrimaryButton(
+                label: 'Add',
+                icon: CupertinoIcons.plus,
+                onPressed: () => presentSheet<void>(
+                  context,
+                  (c) => MoveMoneySheet(
+                    goal: goal,
+                    withdraw: false,
+                    controller: c,
+                  ),
                 ),
               ),
-          ]),
+            ),
+            const SizedBox(width: KoloSpace.m),
+            Expanded(
+              child: SecondaryButton(
+                label: 'Withdraw',
+                icon: locked
+                    ? CupertinoIcons.lock_fill
+                    : CupertinoIcons.arrow_up_right,
+                onPressed: goal.saved > 0 ? withdraw : null,
+              ),
+            ),
+          ],
+        ),
+        const SectionHeader('Plan'),
+        RowGroup(
+          dividers: true,
+          separatorInset: KoloSpace.l,
+          children: [
+            _Fact(
+              label: 'Target date',
+              value: Text(Dates.full(goal.targetDate)),
+            ),
+            _Fact(label: 'Monthly plan', value: _FactAmount(goal.monthlyPlan)),
+            _Fact(
+              label: 'Needed each month',
+              value: _FactAmount(goal.neededPerMonth(now)),
+            ),
+            if (finish != null)
+              _Fact(
+                label: 'Finishes at this pace',
+                value: Text(Dates.monthYear(finish)),
+              ),
+            _Fact(
+              label: 'Lock',
+              value: Text(
+                locked ? 'Until ${Dates.short(goal.lockedUntil!)}' : 'Off',
+              ),
+            ),
+          ],
+        ),
+        const SectionHeader('History'),
+        if (goal.contributions.isEmpty)
+          EmptyState(art: goal.art, title: 'Nothing in yet')
+        else
+          RowGroup(
+            children: [
+              for (final c in goal.contributions)
+                TapRow(
+                  semanticLabel:
+                      '${c.label}, ${c.amount >= 0 ? 'added' : 'withdrew'} '
+                      '${hidden ? 'amount hidden' : Money.spoken(c.amount.abs())}, ${Dates.full(c.date)}',
+                  child: Row(
+                    children: [
+                      IconBadge(
+                        icon: c.amount >= 0
+                            ? CupertinoIcons.arrow_down_circle_fill
+                            : CupertinoIcons.arrow_up_circle_fill,
+                        color: c.amount >= 0
+                            ? KoloColors.clay
+                            : KoloColors.secondaryLabel,
+                        size: 40,
+                      ),
+                      const SizedBox(width: KoloSpace.m),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(c.label, style: KoloType.body),
+                            Text(
+                              Dates.full(c.date),
+                              style: KoloType.footnote.copyWith(
+                                color: secondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      AmountText(c.amount, signed: true),
+                    ],
+                  ),
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -189,18 +252,22 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: KoloSpace.l, vertical: 13),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: KoloType.body)),
-              DefaultTextStyle.merge(
-                style: KoloType.body.copyWith(
-                    color: context.resolve(KoloColors.secondaryLabel)),
-                child: value,
-              ),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: KoloSpace.l,
+        vertical: 13,
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: KoloType.body)),
+          DefaultTextStyle.merge(
+            style: KoloType.body.copyWith(
+              color: context.resolve(KoloColors.secondaryLabel),
+            ),
+            child: value,
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 }

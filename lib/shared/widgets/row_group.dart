@@ -2,11 +2,18 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/semantics.dart';
 import 'package:kolo/shared/design_system/theme.dart';
 
-/// Grouped rows in a rounded card with inset separators.
+/// Grouped rows on one rounded surface. No dividers by default: spacing
+/// does the grouping. Pass [dividers] for dense, text-only lists.
 class RowGroup extends StatelessWidget {
-  const RowGroup({super.key, required this.children, this.separatorInset = 64});
+  const RowGroup({
+    super.key,
+    required this.children,
+    this.separatorInset = 72,
+    this.dividers = false,
+  });
   final List<Widget> children;
   final double separatorInset;
+  final bool dividers;
 
   @override
   Widget build(BuildContext context) {
@@ -20,14 +27,16 @@ class RowGroup extends StatelessWidget {
         borderRadius: KoloSpace.cardRadius,
         child: Column(
           children: [
+            const SizedBox(height: 6),
             for (final (i, child) in children.indexed) ...[
-              if (i > 0)
+              if (i > 0 && dividers)
                 Padding(
                   padding: EdgeInsetsDirectional.only(start: separatorInset),
                   child: Container(height: 0.5, color: separator),
                 ),
               child,
             ],
+            const SizedBox(height: 6),
           ],
         ),
       ),
@@ -37,7 +46,13 @@ class RowGroup extends StatelessWidget {
 
 /// A tappable row with the system-style pressed highlight.
 class TapRow extends StatefulWidget {
-  const TapRow({super.key, required this.child, this.onTap, this.semanticLabel, this.customActions});
+  const TapRow({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.semanticLabel,
+    this.customActions,
+  });
   final Widget child;
   final VoidCallback? onTap;
   final String? semanticLabel;
@@ -52,10 +67,17 @@ class _TapRowState extends State<TapRow> {
 
   @override
   Widget build(BuildContext context) {
-    final row = Container(
-      color: _down ? context.resolve(CupertinoColors.systemFill) : null,
-      constraints: const BoxConstraints(minHeight: 52),
-      padding: const EdgeInsets.symmetric(horizontal: KoloSpace.l, vertical: KoloSpace.m),
+    final row = AnimatedContainer(
+      duration: KoloMotion.press,
+      curve: KoloMotion.easeOut,
+      color: _down
+          ? context.resolve(KoloColors.track).withValues(alpha: 0.6)
+          : const Color(0x00000000),
+      constraints: const BoxConstraints(minHeight: 60),
+      padding: const EdgeInsets.symmetric(
+        horizontal: KoloSpace.l,
+        vertical: 10,
+      ),
       child: widget.child,
     );
     return Semantics(
@@ -81,8 +103,11 @@ class RowChevron extends StatelessWidget {
   const RowChevron({super.key});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(left: KoloSpace.s),
-        child: Icon(CupertinoIcons.chevron_right,
-            size: 16, color: context.resolve(CupertinoColors.tertiaryLabel)),
-      );
+    padding: const EdgeInsets.only(left: KoloSpace.s),
+    child: Icon(
+      CupertinoIcons.chevron_right,
+      size: 16,
+      color: context.resolve(CupertinoColors.tertiaryLabel),
+    ),
+  );
 }

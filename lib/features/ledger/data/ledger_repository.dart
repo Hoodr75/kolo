@@ -45,33 +45,42 @@ class DemoLedgerRepository implements LedgerRepository {
 
   @override
   Future<void> saveTransaction(Txn txn) => _write((d) {
-        final list = [
-          for (final t in d.transactions)
-            if (t.id != txn.id) t,
-          txn,
-        ]..sort((a, b) => b.date.compareTo(a.date));
-        return d.copyWith(transactions: list);
-      });
+    final list = [
+      for (final t in d.transactions)
+        if (t.id != txn.id) t,
+      txn,
+    ]..sort((a, b) => b.date.compareTo(a.date));
+    return d.copyWith(transactions: list);
+  });
 
   @override
-  Future<void> deleteTransaction(String id) => _write((d) => d.copyWith(
-      transactions: [for (final t in d.transactions) if (t.id != id) t]));
+  Future<void> deleteTransaction(String id) => _write(
+    (d) => d.copyWith(
+      transactions: [
+        for (final t in d.transactions)
+          if (t.id != id) t,
+      ],
+    ),
+  );
 
   @override
-  Future<void> saveCategory(BudgetCategory category) => _write((d) => d.copyWith(
+  Future<void> saveCategory(BudgetCategory category) => _write(
+    (d) => d.copyWith(
       categories: [
-        for (final c in d.categories) c.id == category.id ? category : c
-      ]));
+        for (final c in d.categories) c.id == category.id ? category : c,
+      ],
+    ),
+  );
 
   @override
   Future<void> saveGoal(SavingsGoal goal) => _write((d) {
-        final exists = d.goals.any((g) => g.id == goal.id);
-        return d.copyWith(
-          goals: exists
-              ? [for (final g in d.goals) g.id == goal.id ? goal : g]
-              : [...d.goals, goal],
-        );
-      });
+    final exists = d.goals.any((g) => g.id == goal.id);
+    return d.copyWith(
+      goals: exists
+          ? [for (final g in d.goals) g.id == goal.id ? goal : g]
+          : [...d.goals, goal],
+    );
+  });
 
   @override
   Future<void> saveProfile(Profile profile) =>
@@ -87,8 +96,10 @@ class DemoLedgerRepository implements LedgerRepository {
 final ledgerRepositoryProvider = Provider<LedgerRepository>((ref) {
   final clock = ref.read(clockProvider);
   final prefs = ref.read(sharedPreferencesProvider);
-  return DemoLedgerRepository(() => DemoSeed.build(
-        now: clock(),
-        startDay: prefs.getInt(PrefKeys.periodStartDay) ?? 25,
-      ));
+  return DemoLedgerRepository(
+    () => DemoSeed.build(
+      now: clock(),
+      startDay: prefs.getInt(PrefKeys.periodStartDay) ?? 25,
+    ),
+  );
 });

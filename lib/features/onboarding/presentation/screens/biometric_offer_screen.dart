@@ -10,7 +10,8 @@ class BiometricOfferScreen extends ConsumerStatefulWidget {
   const BiometricOfferScreen({super.key});
 
   @override
-  ConsumerState<BiometricOfferScreen> createState() => _BiometricOfferScreenState();
+  ConsumerState<BiometricOfferScreen> createState() =>
+      _BiometricOfferScreenState();
 }
 
 class _BiometricOfferScreenState extends ConsumerState<BiometricOfferScreen> {
@@ -34,7 +35,8 @@ class _BiometricOfferScreenState extends ConsumerState<BiometricOfferScreen> {
       case BiometricOutcome.failed:
         setState(() {
           _busy = false;
-          _message = '$label couldn’t be set up. You can use your PIN and try '
+          _message =
+              '$label couldn’t be set up. You can use your PIN and try '
               'again later in Settings.';
         });
     }
@@ -64,19 +66,23 @@ class _BiometricOfferScreenState extends ConsumerState<BiometricOfferScreen> {
                       children: [
                         Center(
                           child: BiometricGlyph(
-                              kind: kind, size: 72, color: context.resolve(KoloColors.clay)),
+                            kind: kind,
+                            size: 72,
+                            color: context.resolve(KoloColors.clay),
+                          ),
                         ),
                         const SizedBox(height: KoloSpace.xxl),
                         Semantics(
                           header: true,
-                          child: Text('Unlock with ${kind.label}?',
-                              style: KoloType.title1, textAlign: TextAlign.center),
+                          child: Text(
+                            'Unlock with ${kind.label}?',
+                            style: KoloType.title1,
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                         const SizedBox(height: KoloSpace.m),
                         Text(
-                          'Open Kolo with ${kind.isFace ? 'a glance' : 'a touch'} '
-                          'instead of typing your PIN. Your PIN still works, and you '
-                          'can turn this off in Settings.',
+                          'Faster than typing your PIN. You can turn it off any time.',
                           style: KoloType.body.copyWith(color: secondary),
                           textAlign: TextAlign.center,
                         ),
@@ -84,10 +90,13 @@ class _BiometricOfferScreenState extends ConsumerState<BiometricOfferScreen> {
                           const SizedBox(height: KoloSpace.l),
                           Semantics(
                             liveRegion: true,
-                            child: Text(_message!,
-                                textAlign: TextAlign.center,
-                                style: KoloType.footnote.copyWith(
-                                    color: context.resolve(KoloColors.negative))),
+                            child: Text(
+                              _message!,
+                              textAlign: TextAlign.center,
+                              style: KoloType.footnote.copyWith(
+                                color: context.resolve(KoloColors.negative),
+                              ),
+                            ),
                           ),
                         ],
                       ],

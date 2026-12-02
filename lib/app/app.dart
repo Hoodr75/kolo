@@ -126,7 +126,9 @@ class _KoloAppState extends ConsumerState<KoloApp> with WidgetsBindingObserver {
               ),
               AnimatedSwitcher(
                 duration: duration,
-                child: locked ? const LockScreenHost() : const SizedBox.shrink(),
+                child: locked
+                    ? const LockScreenHost()
+                    : const SizedBox.shrink(),
               ),
               if (_obscured) const PrivacyShield(),
             ],
@@ -171,9 +173,9 @@ class LaunchView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-        color: context.resolve(KoloColors.background),
-        child: const Center(child: KoloVessel(progress: 0.6, size: 64)),
-      );
+    color: context.resolve(KoloColors.background),
+    child: const Center(child: KoloVessel(progress: 0.6, size: 64)),
+  );
 }
 
 /// Opaque cover for the app-switcher snapshot.
@@ -182,18 +184,22 @@ class PrivacyShield extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-        color: context.resolve(KoloColors.background),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const KoloVessel(progress: 0.6, size: 64),
-              const SizedBox(height: KoloSpace.m),
-              Text('Kolo', style: KoloType.title2.copyWith(
-                  color: context.resolve(KoloColors.label),
-                  decoration: TextDecoration.none)),
-            ],
+    color: context.resolve(KoloColors.background),
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const KoloVessel(progress: 0.6, size: 64),
+          const SizedBox(height: KoloSpace.m),
+          Text(
+            'Kolo',
+            style: KoloType.title2.copyWith(
+              color: context.resolve(KoloColors.label),
+              decoration: TextDecoration.none,
+            ),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 }

@@ -9,6 +9,7 @@ import 'package:kolo/features/budgets/presentation/widgets/charts.dart';
 import 'package:kolo/features/ledger/presentation/controllers/ledger_controller.dart';
 import 'package:kolo/shared/design_system/theme.dart';
 import 'package:kolo/shared/widgets/amount_text.dart';
+import 'package:kolo/shared/widgets/motion.dart';
 import 'package:kolo/shared/widgets/components.dart';
 import 'package:kolo/shared/widgets/page.dart';
 import 'package:kolo/shared/widgets/row_group.dart';
@@ -41,7 +42,9 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         _PeriodSwitcher(
           period: period,
           isCurrent: _offset == 0,
-          onPrevious: _offset > -_history ? () => setState(() => _offset--) : null,
+          onPrevious: _offset > -_history
+              ? () => setState(() => _offset--)
+              : null,
           onNext: _offset < 0 ? () => setState(() => _offset++) : null,
         ),
         const SizedBox(height: KoloSpace.m),
@@ -56,73 +59,83 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
   List<Widget> _content(BuildContext context, PeriodSummary s) {
     final secondary = context.resolve(KoloColors.secondaryLabel);
     final left = s.totalBudget - s.totalSpent;
-    void open(CategoryProgress p) => Navigator.of(context).push(CupertinoPageRoute<void>(
-          builder: (_) => CategoryDetailScreen(categoryId: p.category.id, period: s.period),
-        ));
+    void open(CategoryProgress p) => Navigator.of(context).push(
+      CupertinoPageRoute<void>(
+        builder: (_) =>
+            CategoryDetailScreen(categoryId: p.category.id, period: s.period),
+      ),
+    );
+
+    final daysText = s.period.contains(s.asOf) && s.daysLeft > 0
+        ? '${s.daysLeft} ${s.daysLeft == 1 ? 'day' : 'days'} left'
+        : 'Period closed';
 
     return [
-      KoloCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Spent', style: KoloType.subheadline.copyWith(color: secondary)),
-            const SizedBox(height: 2),
-            AmountText(s.totalSpent, style: KoloType.title1, semanticPrefix: 'Spent '),
-            Text(
-              'of ${amountLabel(ref, s.totalBudget)} budgeted',
-              style: KoloType.subheadline.copyWith(color: secondary, fontFeatures: KoloType.tabular),
-            ),
-            const SizedBox(height: KoloSpace.m),
-            CategoryStackBar(items: s.categories),
-            const SizedBox(height: KoloSpace.m),
-            Row(
-              children: [
-                Icon(
-                  left >= 0
-                      ? CupertinoIcons.checkmark_circle_fill
-                      : CupertinoIcons.exclamationmark_triangle_fill,
-                  size: 16,
-                  color: context.resolve(left >= 0 ? KoloColors.positive : KoloColors.negative),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text.rich(TextSpan(
-                    style: KoloType.subheadline.copyWith(color: secondary),
-                    children: [
-                      TextSpan(
-                        text: amountLabel(ref, left.abs()),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: context.resolve(KoloColors.label),
-                          fontFeatures: KoloType.tabular,
-                        ),
-                      ),
-                      TextSpan(
-                        text: left >= 0
-                            ? (s.period.contains(s.asOf) && s.daysLeft > 0
-                                ? ' left · ${s.daysLeft} ${s.daysLeft == 1 ? 'day' : 'days'} to go'
-                                : ' left over')
-                            : ' over budget',
-                      ),
-                    ],
-                  )),
-                ),
-              ],
-            ),
-          ],
+      const SizedBox(height: KoloSpace.s),
+      MoneyDisplay(
+        s.totalSpent,
+        style: KoloType.title1.copyWith(fontSize: 38),
+        semanticPrefix: 'Spent ',
+      ),
+      const SizedBox(height: 4),
+      Text(
+        'spent of ${amountLabel(ref, s.totalBudget, short: true)}',
+        style: KoloType.subheadline.copyWith(
+          color: secondary,
+          fontFeatures: KoloType.tabular,
         ),
       ),
-      const SectionHeader('Everyday spending'),
-      RowGroup(children: [
-        for (final p in s.everyday) CategoryProgressRow(progress: p, onTap: () => open(p)),
-      ]),
-      const GroupFootnote(
-          'The mark on each bar shows where spending would be if spread evenly across the period.'),
+      const SizedBox(height: KoloSpace.l),
+      CategoryStackBar(items: s.categories, height: 14),
+      const SizedBox(height: KoloSpace.m),
+      Row(
+        children: [
+          if (left < 0) ...[
+            Icon(
+              CupertinoIcons.exclamationmark_triangle_fill,
+              size: 15,
+              color: context.resolve(KoloColors.negative),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                style: KoloType.subheadline.copyWith(color: secondary),
+                children: [
+                  TextSpan(
+                    text: amountLabel(ref, left.abs(), short: true),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: context.resolve(
+                        left < 0 ? KoloColors.negative : KoloColors.label,
+                      ),
+                      fontFeatures: KoloType.tabular,
+                    ),
+                  ),
+                  TextSpan(
+                    text: left >= 0 ? ' left · $daysText' : ' over · $daysText',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      const SectionHeader('Everyday'),
+      RowGroup(
+        children: [
+          for (final p in s.everyday)
+            CategoryProgressRow(progress: p, onTap: () => open(p)),
+        ],
+      ),
       const SectionHeader('Bills'),
-      RowGroup(children: [
-        for (final p in s.bills) CategoryProgressRow(progress: p, onTap: () => open(p)),
-      ]),
-      const GroupFootnote('Bills are left out of the spending pace on Overview.'),
+      RowGroup(
+        children: [
+          for (final p in s.bills)
+            CategoryProgressRow(progress: p, onTap: () => open(p)),
+        ],
+      ),
     ];
   }
 }
@@ -141,31 +154,60 @@ class _PeriodSwitcher extends StatelessWidget {
   final VoidCallback? onNext;
 
   @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          BarIconButton(
-            icon: CupertinoIcons.chevron_left,
-            label: 'Previous period',
-            onPressed: onPrevious,
+  Widget build(BuildContext context) {
+    final secondary = context.resolve(KoloColors.secondaryLabel);
+    Widget arrow(IconData icon, String label, VoidCallback? onTap) => Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: PressScale(
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(
+            icon,
+            size: 17,
+            color: onTap == null
+                ? secondary.withValues(alpha: 0.35)
+                : context.resolve(KoloColors.label),
           ),
-          Expanded(
-            child: Semantics(
-              liveRegion: true,
-              child: Column(
-                children: [
-                  Text(period.label, style: KoloType.headline, textAlign: TextAlign.center),
-                  Text(isCurrent ? 'This period' : 'Past period',
-                      style: KoloType.footnote
-                          .copyWith(color: context.resolve(KoloColors.secondaryLabel))),
-                ],
+        ),
+      ),
+    );
+
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.resolve(KoloColors.surface),
+          borderRadius: BorderRadius.circular(100),
+          boxShadow: KoloShadows.raised(context),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            arrow(CupertinoIcons.chevron_left, 'Previous period', onPrevious),
+            Flexible(
+              child: Semantics(
+                liveRegion: true,
+                label:
+                    '${period.label}, ${isCurrent ? 'this period' : 'past period'}',
+                excludeSemantics: true,
+                child: Text(
+                  period.label,
+                  textAlign: TextAlign.center,
+                  style: KoloType.subheadline.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
-          ),
-          BarIconButton(
-            icon: CupertinoIcons.chevron_right,
-            label: 'Next period',
-            onPressed: onNext,
-          ),
-        ],
-      );
+            arrow(CupertinoIcons.chevron_right, 'Next period', onNext),
+          ],
+        ),
+      ),
+    );
+  }
 }

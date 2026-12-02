@@ -61,7 +61,10 @@ class AuthController extends Notifier<AuthState> {
 
   void completeSetup() {
     state = state.copyWith(
-        status: AuthStatus.unlocked, failedAttempts: 0, clearLockout: true);
+      status: AuthStatus.unlocked,
+      failedAttempts: 0,
+      clearLockout: true,
+    );
   }
 
   // Unlock ------------------------------------------------------------------
@@ -131,7 +134,8 @@ class AuthController extends Notifier<AuthState> {
         final label = state.biometricKind.label;
         await disableBiometrics();
         state = state.copyWith(
-          notice: '$label settings changed on this device. Enter your PIN, '
+          notice:
+              '$label settings changed on this device. Enter your PIN, '
               'then turn $label back on in Settings.',
         );
         return BiometricOutcome.invalidated;
@@ -219,5 +223,6 @@ class AuthController extends Notifier<AuthState> {
   }
 }
 
-final authProvider =
-    NotifierProvider<AuthController, AuthState>(AuthController.new);
+final authProvider = NotifierProvider<AuthController, AuthState>(
+  AuthController.new,
+);

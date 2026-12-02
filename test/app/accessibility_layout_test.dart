@@ -35,18 +35,24 @@ void main() {
       );
       vault.values['auth.pin'] = await PinHasher.hash('480261');
 
-      await tester.pumpWidget(ProviderScope(overrides: overrides, child: const KoloApp()));
+      await tester.pumpWidget(
+        ProviderScope(overrides: overrides, child: const KoloApp()),
+      );
       await tester.pump();
       await tester.pump();
-      expect(find.text('Enter your Kolo PIN'), findsOneWidget, reason: 'lock screen');
+      expect(find.text('Enter PIN'), findsOneWidget, reason: 'lock screen');
 
-      final container = ProviderScope.containerOf(tester.element(find.byType(KoloApp)));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(KoloApp)),
+      );
       await container.read(authProvider.notifier).unlockWithPin('480261');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(seconds: 1));
 
       Finder tabItem(String label) => find.descendant(
-          of: find.byType(CupertinoTabBar), matching: find.text(label));
+        of: find.byType(CupertinoTabBar),
+        matching: find.text(label),
+      );
 
       for (final tab in ['Budgets', 'Activity', 'Goals', 'Overview']) {
         await tester.tap(tabItem(tab));
@@ -55,7 +61,7 @@ void main() {
       }
 
       // Settings and a goal detail.
-      await tester.tap(find.byIcon(CupertinoIcons.person_crop_circle));
+      await tester.tap(find.text('AO')); // Avatar opens Settings.
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('Change PIN'), findsOneWidget);
@@ -65,17 +71,27 @@ void main() {
       await tester.tap(tabItem('Goals'));
       await tester.pump(const Duration(milliseconds: 500));
       final goal = find.text('Emergency fund');
-      await tester.scrollUntilVisible(goal, 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        goal,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pump();
       await tester.tap(goal);
       // A new route is built offstage for one frame while heroes are measured.
       await tester.pump(const Duration(milliseconds: 16));
       await tester.pump(const Duration(milliseconds: 900));
-      await tester.scrollUntilVisible(find.text('Add Money'), 200,
-          scrollable: find
-              .descendant(of: find.byType(GoalDetailScreen), matching: find.byType(Scrollable))
-              .first);
-      expect(find.text('Add Money'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Withdraw'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(GoalDetailScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text('Withdraw'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
     });

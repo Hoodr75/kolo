@@ -9,19 +9,19 @@ class StatusLabel extends StatelessWidget {
   final TextStyle style;
 
   static Color colorFor(PaceStatus s) => switch (s) {
-        PaceStatus.onTrack || PaceStatus.paid => KoloColors.positive,
-        PaceStatus.atRisk => KoloColors.caution,
-        PaceStatus.over => KoloColors.negative,
-        PaceStatus.upcoming => KoloColors.secondaryLabel,
-      };
+    PaceStatus.onTrack || PaceStatus.paid => KoloColors.positive,
+    PaceStatus.atRisk => KoloColors.caution,
+    PaceStatus.over => KoloColors.negative,
+    PaceStatus.upcoming => KoloColors.secondaryLabel,
+  };
 
   static IconData iconFor(PaceStatus s) => switch (s) {
-        PaceStatus.onTrack || PaceStatus.paid =>
-          CupertinoIcons.checkmark_circle_fill,
-        PaceStatus.atRisk => CupertinoIcons.exclamationmark_circle_fill,
-        PaceStatus.over => CupertinoIcons.exclamationmark_triangle_fill,
-        PaceStatus.upcoming => CupertinoIcons.calendar,
-      };
+    PaceStatus.onTrack ||
+    PaceStatus.paid => CupertinoIcons.checkmark_circle_fill,
+    PaceStatus.atRisk => CupertinoIcons.exclamationmark_circle_fill,
+    PaceStatus.over => CupertinoIcons.exclamationmark_triangle_fill,
+    PaceStatus.upcoming => CupertinoIcons.calendar,
+  };
 
   @override
   Widget build(BuildContext context) {

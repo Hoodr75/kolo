@@ -46,9 +46,12 @@ class FakeBiometricGate implements BiometricGate {
 }
 
 Future<SharedPreferencesWithCache> inMemoryPrefs() async {
-  SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+  SharedPreferencesAsyncPlatform.instance =
+      InMemorySharedPreferencesAsync.empty();
   return SharedPreferencesWithCache.create(
-    cacheOptions: const SharedPreferencesWithCacheOptions(allowList: PrefKeys.all),
+    cacheOptions: const SharedPreferencesWithCacheOptions(
+      allowList: PrefKeys.all,
+    ),
   );
 }
 

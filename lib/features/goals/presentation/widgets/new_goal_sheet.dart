@@ -6,6 +6,7 @@ import 'package:kolo/core/providers.dart';
 import 'package:kolo/features/goals/domain/savings_goal.dart';
 import 'package:kolo/features/ledger/presentation/controllers/ledger_controller.dart';
 import 'package:kolo/shared/design_system/theme.dart';
+import 'package:kolo/shared/widgets/art.dart';
 import 'package:kolo/shared/widgets/components.dart';
 import 'package:kolo/shared/widgets/kolo_vessel.dart';
 import 'package:kolo/shared/widgets/sheet.dart';
@@ -19,15 +20,15 @@ class NewGoalSheet extends ConsumerStatefulWidget {
 }
 
 class _NewGoalSheetState extends ConsumerState<NewGoalSheet> {
-  static const _icons = <(IconData, String)>[
-    (CupertinoIcons.house_fill, 'Home'),
-    (CupertinoIcons.shield_lefthalf_fill, 'Safety net'),
-    (CupertinoIcons.airplane, 'Travel'),
-    (CupertinoIcons.gift_fill, 'Gift'),
-    (CupertinoIcons.book_fill, 'Education'),
-    (CupertinoIcons.car_fill, 'Car'),
-    (CupertinoIcons.device_laptop, 'Gadget'),
-    (CupertinoIcons.heart_fill, 'Family'),
+  static const _arts = <(String, String)>[
+    ('house', 'Home'),
+    ('shield', 'Safety net'),
+    ('plane', 'Travel'),
+    ('gift', 'Gift'),
+    ('book', 'Education'),
+    ('car', 'Car'),
+    ('laptop', 'Gadget'),
+    ('heart', 'Family'),
   ];
 
   final _name = TextEditingController();
@@ -60,7 +61,7 @@ class _NewGoalSheetState extends ConsumerState<NewGoalSheet> {
     final months = SavingsGoal(
       id: '',
       name: '',
-      icon: _icons[_iconIndex].$1,
+      art: _arts[_iconIndex].$1,
       target: target,
       targetDate: _targetDate,
       monthlyPlan: 0,
@@ -69,7 +70,7 @@ class _NewGoalSheetState extends ConsumerState<NewGoalSheet> {
     return SavingsGoal(
       id: 'g-${now.microsecondsSinceEpoch}',
       name: _name.text.trim(),
-      icon: _icons[_iconIndex].$1,
+      art: _arts[_iconIndex].$1,
       target: target,
       targetDate: _targetDate,
       // Round the suggested monthly plan up to the nearest ₦500.
@@ -142,14 +143,18 @@ class _NewGoalSheetState extends ConsumerState<NewGoalSheet> {
           const SizedBox(height: KoloSpace.l),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: KoloSpace.s),
-            child: Text('Icon',
-                style: KoloType.footnote.copyWith(color: context.resolve(KoloColors.secondaryLabel))),
+            child: Text(
+              'Icon',
+              style: KoloType.footnote.copyWith(
+                color: context.resolve(KoloColors.secondaryLabel),
+              ),
+            ),
           ),
           Wrap(
             spacing: KoloSpace.s,
             runSpacing: KoloSpace.s,
             children: [
-              for (final (i, (icon, label)) in _icons.indexed)
+              for (final (i, (art, label)) in _arts.indexed)
                 Semantics(
                   button: true,
                   selected: i == _iconIndex,
@@ -158,19 +163,21 @@ class _NewGoalSheetState extends ConsumerState<NewGoalSheet> {
                   child: GestureDetector(
                     onTap: () => setState(() => _iconIndex = i),
                     child: Container(
-                      width: 52,
-                      height: 52,
+                      width: 56,
+                      height: 56,
                       decoration: BoxDecoration(
                         color: i == _iconIndex
                             ? clay.withValues(alpha: 0.16)
                             : context.resolve(KoloColors.surface),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: i == _iconIndex ? clay : context.resolve(KoloColors.separator),
+                          color: i == _iconIndex
+                              ? clay
+                              : context.resolve(KoloColors.separator),
                           width: i == _iconIndex ? 2 : 1,
                         ),
                       ),
-                      child: Icon(icon, color: i == _iconIndex ? clay : context.resolve(KoloColors.secondaryLabel)),
+                      child: Center(child: Art(art, size: 32)),
                     ),
                   ),
                 ),
@@ -182,11 +189,14 @@ class _NewGoalSheetState extends ConsumerState<NewGoalSheet> {
             backgroundColor: KoloColors.background,
             footer: Text(
               _lock
-                  ? 'Withdrawals need you to confirm it’s you and break the lock first.'
-                  : 'Lock a goal to make it harder to dip into before the target date.',
+                  ? 'Withdrawing will need Face ID or your PIN.'
+                  : 'Harder to dip into early.',
             ),
             children: [
-              InfoTile(title: 'Target date', info: Dates.monthYear(_targetDate)),
+              InfoTile(
+                title: 'Target date',
+                info: Dates.monthYear(_targetDate),
+              ),
               SizedBox(
                 height: 160,
                 child: CupertinoDatePicker(
@@ -194,8 +204,9 @@ class _NewGoalSheetState extends ConsumerState<NewGoalSheet> {
                   initialDateTime: _targetDate,
                   minimumDate: DateTime(now.year, now.month + 1, 1),
                   maximumDate: DateTime(now.year + 10, 12, 1),
-                  onDateTimeChanged: (d) =>
-                      setState(() => _targetDate = DateTime(d.year, d.month, 1)),
+                  onDateTimeChanged: (d) => setState(
+                    () => _targetDate = DateTime(d.year, d.month, 1),
+                  ),
                 ),
               ),
               CupertinoListTile(

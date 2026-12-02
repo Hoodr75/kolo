@@ -12,7 +12,13 @@ import 'package:kolo/shared/design_system/theme.dart';
 /// the period doesn't look like overspending. The two series differ by line
 /// style as well as colour, and the whole chart has a spoken summary.
 class PaceChart extends StatelessWidget {
-  const PaceChart({super.key, required this.summary, this.height = 132, this.hidden = false});
+  const PaceChart({
+    super.key,
+    required this.summary,
+    this.height = 120,
+    this.hidden = false,
+    this.onHero = false,
+  });
 
   final PeriodSummary summary;
   final double height;
@@ -20,17 +26,43 @@ class PaceChart extends StatelessWidget {
   /// When amounts are hidden the shape stays and the axis label goes.
   final bool hidden;
 
+  /// Drawn on the dark clay hero card.
+  final bool onHero;
+
   @override
   Widget build(BuildContext context) {
     final s = summary;
-    final secondary = context.resolve(KoloColors.secondaryLabel);
+    final soft = onHero
+        ? KoloColors.onHeroSoft
+        : context.resolve(KoloColors.secondaryLabel);
+    final ink = onHero ? KoloColors.onHero : context.resolve(KoloColors.label);
     final label = hidden
         ? 'Spending pace chart. Amounts hidden.'
         : 'Spending pace chart for ${s.period.label}. '
-            'Spent ${Money.spoken(s.everydaySpent)} on everyday categories by day '
-            '${s.period.dayIndex(s.asOf) + 1} of ${s.period.lengthInDays}. '
-            'An even pace would be ${Money.spoken(s.idealToDate)}. '
-            'Everyday budget ${Money.spoken(s.everydayBudget)}. ${s.paceSentence()}';
+              'Spent ${Money.spoken(s.everydaySpent)} on everyday categories by day '
+              '${s.period.dayIndex(s.asOf) + 1} of ${s.period.lengthInDays}. '
+              'An even pace would be ${Money.spoken(s.idealToDate)}. '
+              'Everyday budget ${Money.spoken(s.everydayBudget)}. ${s.paceSentence()}';
+
+    Widget chart(double reveal) => CustomPaint(
+      painter: _PacePainter(
+        cumulative: s.cumulativeEveryday,
+        days: s.period.lengthInDays,
+        budget: s.everydayBudget,
+        reveal: reveal,
+        actual: ink,
+        ideal: soft.withValues(alpha: onHero ? 0.7 : 1),
+        grid: onHero
+            ? const Color(0x2EFFFFFF)
+            : context.resolve(KoloColors.separator),
+        halo: onHero
+            ? KoloColors.heroBottom
+            : context.resolve(KoloColors.surface),
+        budgetLabel: hidden ? null : Money.short(s.everydayBudget),
+        labelStyle: KoloType.caption.copyWith(color: soft),
+        textScaler: MediaQuery.textScalerOf(context),
+      ),
+    );
 
     return Semantics(
       label: label,
@@ -40,42 +72,54 @@ class PaceChart extends StatelessWidget {
         children: [
           SizedBox(
             height: height,
-            child: CustomPaint(
-              painter: _PacePainter(
-                cumulative: s.cumulativeEveryday,
-                days: s.period.lengthInDays,
-                budget: s.everydayBudget,
-                actual: context.resolve(KoloColors.label),
-                ideal: secondary,
-                grid: context.resolve(KoloColors.separator),
-                halo: context.resolve(KoloColors.surface),
-                budgetLabel: hidden ? null : 'Budget ${Money.compact(s.everydayBudget)}',
-                labelStyle: KoloType.caption.copyWith(color: secondary),
-                textScaler: MediaQuery.textScalerOf(context),
-              ),
-            ),
+            child: context.reduceMotion
+                ? chart(1)
+                : TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 900),
+                    curve: KoloMotion.easeOut,
+                    builder: (context, v, _) => chart(v),
+                  ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(
-                child: Text(Dates.short(s.period.start),
-                    style: KoloType.caption.copyWith(color: secondary)),
+              Flexible(
+                child: Text(
+                  Dates.short(s.period.start),
+                  style: KoloType.caption.copyWith(color: soft),
+                ),
               ),
+              const SizedBox(width: KoloSpace.m),
               Expanded(
-                child: Text(Dates.short(s.period.lastDay),
-                    textAlign: TextAlign.end,
-                    style: KoloType.caption.copyWith(color: secondary)),
+                flex: 2,
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: KoloSpace.m,
+                  children: [
+                    _LegendItem(
+                      dashed: false,
+                      text: 'Spent',
+                      color: ink,
+                      textColor: soft,
+                    ),
+                    _LegendItem(
+                      dashed: true,
+                      text: 'Pace',
+                      color: soft,
+                      textColor: soft,
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
-          const SizedBox(height: KoloSpace.s),
-          Wrap(
-            spacing: KoloSpace.l,
-            runSpacing: 4,
-            children: [
-              _LegendItem(dashed: false, text: 'Spent so far'),
-              _LegendItem(dashed: true, text: 'Even pace'),
+              const SizedBox(width: KoloSpace.m),
+              Flexible(
+                child: Text(
+                  Dates.short(s.period.lastDay),
+                  textAlign: TextAlign.end,
+                  style: KoloType.caption.copyWith(color: soft),
+                ),
+              ),
             ],
           ),
         ],
@@ -85,29 +129,31 @@ class PaceChart extends StatelessWidget {
 }
 
 class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.dashed, required this.text});
+  const _LegendItem({
+    required this.dashed,
+    required this.text,
+    required this.color,
+    required this.textColor,
+  });
   final bool dashed;
   final String text;
+  final Color color;
+  final Color textColor;
 
   @override
-  Widget build(BuildContext context) {
-    final color = context.resolve(dashed ? KoloColors.secondaryLabel : KoloColors.label);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CustomPaint(
-          size: const Size(18, 10),
-          painter: _LegendLine(color: color, dashed: dashed),
-        ),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(text,
-              style: KoloType.footnote
-                  .copyWith(color: context.resolve(KoloColors.secondaryLabel))),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      CustomPaint(
+        size: const Size(14, 10),
+        painter: _LegendLine(color: color, dashed: dashed),
+      ),
+      const SizedBox(width: 5),
+      Flexible(
+        child: Text(text, style: KoloType.caption.copyWith(color: textColor)),
+      ),
+    ],
+  );
 }
 
 class _LegendLine extends CustomPainter {
@@ -127,12 +173,17 @@ class _LegendLine extends CustomPainter {
       return;
     }
     for (double x = 0; x < size.width; x += 6) {
-      canvas.drawLine(Offset(x, y), Offset(math.min(x + 3, size.width), y), paint);
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(math.min(x + 3, size.width), y),
+        paint,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(_LegendLine old) => old.color != color || old.dashed != dashed;
+  bool shouldRepaint(_LegendLine old) =>
+      old.color != color || old.dashed != dashed;
 }
 
 class _PacePainter extends CustomPainter {
@@ -140,6 +191,7 @@ class _PacePainter extends CustomPainter {
     required this.cumulative,
     required this.days,
     required this.budget,
+    required this.reveal,
     required this.actual,
     required this.ideal,
     required this.grid,
@@ -152,6 +204,9 @@ class _PacePainter extends CustomPainter {
   final List<int> cumulative;
   final int days;
   final int budget;
+
+  /// 0-1: how much of the spending line is drawn (draw-in animation).
+  final double reveal;
   final Color actual, ideal, grid, halo;
   final String? budgetLabel;
   final TextStyle labelStyle;
@@ -172,7 +227,12 @@ class _PacePainter extends CustomPainter {
     // Budget line.
     final budgetY = y(budget);
     canvas.drawLine(
-        Offset(0, budgetY), Offset(size.width, budgetY), Paint()..color = grid..strokeWidth = 1);
+      Offset(0, budgetY),
+      Offset(size.width, budgetY),
+      Paint()
+        ..color = grid
+        ..strokeWidth = 1,
+    );
     if (budgetLabel != null) {
       final tp = TextPainter(
         text: TextSpan(text: budgetLabel, style: labelStyle),
@@ -183,7 +243,13 @@ class _PacePainter extends CustomPainter {
       tp.paint(canvas, Offset(0, labelY < 0 ? budgetY + 2 : labelY));
     }
     // Baseline.
-    canvas.drawLine(Offset(0, y(0)), Offset(size.width, y(0)), Paint()..color = grid..strokeWidth = 1);
+    canvas.drawLine(
+      Offset(0, y(0)),
+      Offset(size.width, y(0)),
+      Paint()
+        ..color = grid
+        ..strokeWidth = 1,
+    );
 
     // Even-pace line, dashed.
     final idealPaint = Paint()
@@ -195,28 +261,43 @@ class _PacePainter extends CustomPainter {
     final length = (end - start).distance;
     final dir = (end - start) / length;
     for (double d = 0; d < length; d += 7) {
-      canvas.drawLine(start + dir * d, start + dir * math.min(d + 3.5, length), idealPaint);
+      canvas.drawLine(
+        start + dir * d,
+        start + dir * math.min(d + 3.5, length),
+        idealPaint,
+      );
     }
 
-    if (cumulative.isEmpty) return;
+    if (cumulative.isEmpty || reveal <= 0) return;
 
-    // Actual spending, solid, with a soft area beneath.
+    // Actual spending, solid, with a soft area beneath. Drawn up to
+    // [reveal] of its length, interpolating the last segment.
+    final shown = (cumulative.length - 1) * reveal;
+    final whole = shown.floor();
     final line = Path()..moveTo(x(0), y(cumulative[0]));
-    for (var i = 1; i < cumulative.length; i++) {
+    for (var i = 1; i <= whole; i++) {
       line.lineTo(x(i), y(cumulative[i]));
     }
+    var tipX = x(whole), tipY = y(cumulative[whole]);
+    if (whole < cumulative.length - 1) {
+      final f = shown - whole;
+      tipX = x(whole) + (x(whole + 1) - x(whole)) * f;
+      tipY =
+          y(cumulative[whole]) +
+          (y(cumulative[whole + 1]) - y(cumulative[whole])) * f;
+      line.lineTo(tipX, tipY);
+    }
     final area = Path.from(line)
-      ..lineTo(x(cumulative.length - 1), y(0))
+      ..lineTo(tipX, y(0))
       ..lineTo(x(0), y(0))
       ..close();
     canvas.drawPath(
       area,
       Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(0, y(top)),
-          Offset(0, y(0)),
-          [actual.withValues(alpha: 0.14), actual.withValues(alpha: 0.0)],
-        ),
+        ..shader = ui.Gradient.linear(Offset(0, y(top)), Offset(0, y(0)), [
+          actual.withValues(alpha: 0.14),
+          actual.withValues(alpha: 0.0),
+        ]),
     );
     canvas.drawPath(
       line,
@@ -229,7 +310,8 @@ class _PacePainter extends CustomPainter {
     );
 
     // Today.
-    final today = Offset(x(cumulative.length - 1), y(cumulative.last));
+    if (reveal < 1) return;
+    final today = Offset(tipX, tipY);
     canvas.drawCircle(today, 6, Paint()..color = halo);
     canvas.drawCircle(today, 4.5, Paint()..color = actual);
   }
@@ -239,7 +321,8 @@ class _PacePainter extends CustomPainter {
       old.cumulative != cumulative ||
       old.budget != budget ||
       old.actual != actual ||
-      old.budgetLabel != budgetLabel;
+      old.budgetLabel != budgetLabel ||
+      old.reveal != reveal;
 }
 
 /// Share of spending by category as one segmented bar, in the spirit of the
@@ -261,11 +344,18 @@ class CategoryStackBar extends StatelessWidget {
     if (total == 0) {
       return Container(
         height: height,
-        decoration: BoxDecoration(color: track, borderRadius: BorderRadius.circular(height)),
+        decoration: BoxDecoration(
+          color: track,
+          borderRadius: BorderRadius.circular(height),
+        ),
       );
     }
-    final top = spending.take(3).map((i) =>
-        '${i.category.name} ${(i.spent / total * 100).round()} percent');
+    final top = spending
+        .take(3)
+        .map(
+          (i) =>
+              '${i.category.name} ${(i.spent / total * 100).round()} percent',
+        );
     return Semantics(
       label: 'Spending by category. ${top.join(', ')}.',
       excludeSemantics: true,
@@ -310,22 +400,22 @@ class DailyBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: semanticLabel,
-        excludeSemantics: true,
-        child: SizedBox(
-          height: height,
-          child: CustomPaint(
-            size: Size.infinite,
-            painter: _BarsPainter(
-              values: values,
-              color: context.resolve(color),
-              future: context.resolve(KoloColors.track),
-              grid: context.resolve(KoloColors.separator),
-              todayIndex: todayIndex,
-            ),
-          ),
+    label: semanticLabel,
+    excludeSemantics: true,
+    child: SizedBox(
+      height: height,
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _BarsPainter(
+          values: values,
+          color: context.resolve(color),
+          future: context.resolve(KoloColors.track),
+          grid: context.resolve(KoloColors.separator),
+          todayIndex: todayIndex,
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _BarsPainter extends CustomPainter {
@@ -345,8 +435,11 @@ class _BarsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
     final maxValue = values.reduce(math.max);
-    canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height),
-        Paint()..color = grid);
+    canvas.drawLine(
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+      Paint()..color = grid,
+    );
     final slot = size.width / values.length;
     final barWidth = math.max(2.0, slot * 0.62);
     for (var i = 0; i < values.length; i++) {
@@ -354,7 +447,9 @@ class _BarsPainter extends CustomPainter {
       if (i > todayIndex) {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-              Rect.fromLTWH(left, size.height - 3, barWidth, 3), const Radius.circular(1.5)),
+            Rect.fromLTWH(left, size.height - 3, barWidth, 3),
+            const Radius.circular(1.5),
+          ),
           Paint()..color = future,
         );
         continue;
@@ -374,5 +469,7 @@ class _BarsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BarsPainter old) =>
-      old.values != values || old.color != color || old.todayIndex != todayIndex;
+      old.values != values ||
+      old.color != color ||
+      old.todayIndex != todayIndex;
 }

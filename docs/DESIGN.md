@@ -1,78 +1,68 @@
 # Design
 
-## Thesis
+## Direction
 
-Kolo answers one question first: **how much can I safely spend?** Everything
-else in the app supports that answer:
+Kolo should feel made by people, not generated. The redesign followed
+research into crafted finance apps (Copilot, Monzo, Cash App and Kuda) and
+into the tells that make an interface look AI-made: identical rounded cards
+everywhere, an icon tile on every row, explanatory sentences under every
+label, stock fonts, and the same fade on every element.
 
-- the pace chart shows *how* you got there,
-- budgets show *where* the money went,
-- goals show *what* you're saving for.
+What we do instead:
 
-The app is named after the **kolo**, the clay money box many Nigerians grew up
-saving coins in. That object is the app's one signature element: every savings
-goal is drawn as a kolo that fills as you save. Everything else uses standard
-iOS components, following Apple's Human Interface Guidelines.
-
-## Research that shaped it
-
-| Source | Pattern adopted |
+| Principle | In Kolo |
 | --- | --- |
-| Copilot Money | A "Safe to spend" figure above a pace chart: a dashed line for an even spend, a solid line for actual spending, a dot for today. Bills are left out of the pace. |
-| Copilot categories | Each category shows its status by pace: *On track*, *At risk*, *Over budget*. |
-| Apple Card spending summary | A segmented bar of spending by category, plus one plain sentence comparing with the last period. |
-| Monzo, Rocket Money | "Safe to spend" = income − bills − savings plan − spending so far. A breakdown sheet shows the working. |
-| PiggyVest SafeLock | Savings goals you can lock. Breaking a lock needs you to confirm it's you. |
-| Nigerian payroll | Budget periods start on payday (the 25th by default), which you can change in Settings. |
-| YNAB | Hide amounts. |
+| **One loud thing per screen** | The safe-to-spend number on a fired-clay gradient card. It's the only element with a deep shadow. |
+| **Own the type** | Bricolage Grotesque (OFL) for titles and big numbers, with its optical-size axis set to the point size. Body text and controls stay on the system face. |
+| **Money set like print** | The ₦ is smaller and lifted to cap height. Figures are tabular. Short amounts are written the way people say them: ₦18.5k, ₦1.25m. |
+| **3D icons, not glyph tiles** | A custom vector set ([`tool/generate_art.py`](../tool/generate_art.py)): one light source at the top left, a contact shadow, an extruded darker edge, gradient faces and a gloss highlight. Pure gradients, so it renders exactly in `flutter_svg`. |
+| **Fewer boxes, more air** | A warm off-white canvas (`#F4F2EF`), never pure white, and a warm near-black in dark mode. Lists sit on one surface with no dividers. Sections are 36pt apart. Elevation is kept for things you act on: the hero, goal tiles and keypad keys. |
+| **Terse copy** | "Groceries · ₦92.6k left", "On track", "Enter PIN". Screen readers still get the full sentence, for example "Groceries, on track, 92,600 naira left of 120,000 naira". |
+
+## Signature
+
+**The kolo**, the clay money box many Nigerians grew up saving coins in:
+
+- Each savings goal is a kolo that fills as you save, painted with the same
+  light and shadow as the icon set.
+- Tapping a goal tile flies its kolo into the detail page (a Hero
+  transition).
 
 ## Tokens
 
-All surfaces and text use iOS semantic colours (`systemGroupedBackground`,
-`label` and so on), so light mode, dark mode and Increase Contrast work
-without an in-app switch. Custom colours define all four variants. Contrast is
-measured as WCAG 2.x ratios.
-
 | Token | Light | Dark | Contrast |
 | --- | --- | --- | --- |
-| Clay (primary actions, savings) | `#A2462A` | `#F2946E` | 6.09:1 white on clay · 7.48:1 on `#1C1C1E` |
-| Secondary text (replaces `secondaryLabel`, which is about 3.4:1) | `#6C6C70` | `#A1A1A6` | 5.23:1 on white · 4.69:1 on `#F2F2F7` · 6.61:1 dark |
-| Positive | `#1E7A43` | `#4CD07D` | 5.36:1 · 8.61:1 |
-| Caution | `#8F5A00` | `#FFB340` | 5.78:1 · 9.54:1 |
-| Negative | `#C4291C` | `#FF6B5E` | 5.70:1 · 6.09:1 |
+| Canvas | `#F4F2EF` | `#110F0E` | |
+| Surface | `#FFFFFF` | `#1C1917` | |
+| Ink | `#1C1714` | `#F5F0EB` | 15.9:1 · 16.9:1 |
+| Secondary text | `#6B625B` | `#A69C94` | 5.3:1 · 7.1:1 |
+| Clay (primary) | `#A2462A` | `#F2946E` | 5.5:1 · 8.4:1 |
+| Hero gradient | `#3A2117` → `#6B321C` | same | white 14.9 → 10.0:1 |
 
-Type uses the iOS text styles (SF Pro): largeTitle 34, title1 28, title2 22,
-title3 20, headline 17 semibold, body 17, subheadline 15, footnote 13 and
-caption 12. Amounts use tabular figures. The one display moment is the
-safe-to-spend figure, at 44 bold.
+Shadows use two layers tinted with the clay brown: a contact shadow (y 1,
+blur 2, 6%) and an ambient shadow (y 12, blur 28, 8%). The hero uses a
+deeper version.
 
-## HIG decisions
+## Motion
 
-- **Navigation:** four tabs (Overview, Budgets, Activity, Goals) with filled
-  symbols and one-word labels. Tabs only navigate. Actions (`+`, Settings)
-  live in the navigation bar. Each tab keeps its own stack, and sheets cover
-  the tab bar.
-- **Sign-in wording:** buttons name the method ("Unlock with Face ID") and
-  only mention methods the device has. The app says **PIN**, never
-  *passcode*.
-- **Biometric opt-in.** Apple says to *"in general, avoid"* an in-app
-  biometric switch. Kolo keeps one, deliberately. Banking norms and OWASP
-  expect explicit consent, Android has no per-app system switch, and the
-  onboarding step gives the Face ID permission prompt its context. Turning it
-  off requires the PIN.
-- **Feedback** appears in the interface (banners with Undo), not in alerts.
-  Destructive actions use an action sheet with Cancel. Forms validate as you
-  type, and the main action stays disabled until the form is valid.
-- **Accessibility:**
-  - Dynamic Type is supported up to 200%, and the layouts are tested at 320 pt.
-  - Every chart has a spoken summary.
-  - Status always pairs colour with an icon and a word.
-  - Icon-only buttons are 44 × 44 pt with labels.
-  - Swipe-to-delete is also available as a VoiceOver custom action.
-  - Reduce Motion turns off the vessel fill and the PIN shake.
-- **Charts:** a common chart type (a line), with a dashed against a solid line
-  so the two series differ by more than colour, a text headline, and
-  accessibility labels written from real values.
+Values from crafted fintech apps; all respect Reduce Motion.
+
+| Moment | Spec |
+| --- | --- |
+| Staggered entrance | Fade + 14pt lift + 0.98→1 scale, 520 ms, cubic-bezier(0.23, 1, 0.32, 1), 60 ms apart, capped at 8 items. Runs once when a screen first appears. Never blocks taps. |
+| Press | Scale to 0.97 over 160 ms |
+| Numbers | Count up over 650 ms on first show |
+| Pace chart | Draws in over 900 ms. The "today" dot appears at the end. |
+| Kolo fill | Fills over 900 ms |
+| Goal → detail | The Hero kolo flies into the detail page |
+
+## Accessibility
+
+- Every text and background pair passes WCAG AA in light and dark mode.
+- Status always pairs colour with an icon and a word.
+- Charts have spoken summaries.
+- Hide amounts also masks what screen readers say.
+- Layouts are tested at 320pt wide with 200% text: no overflow.
 
 ## Screens
 
@@ -84,3 +74,5 @@ safe-to-spend figure, at 44 bold.
 | Welcome | Lock | Goal | Settings |
 | --- | --- | --- | --- |
 | ![Welcome](screenshots/01-welcome.png) | ![Lock screen](screenshots/02-lock.png) | ![Goal detail](screenshots/08-goal-detail-light.png) | ![Settings](screenshots/09-settings-light.png) |
+
+The first version, for comparison, is in [`screenshots/before/`](screenshots/before/).

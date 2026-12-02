@@ -19,12 +19,11 @@ class LockScreenHost extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => HeroControllerScope.none(
-        child: Navigator(
-          onGenerateRoute: (_) => PageRouteBuilder<void>(
-            pageBuilder: (_, _, _) => const LockScreen(),
-          ),
-        ),
-      );
+    child: Navigator(
+      onGenerateRoute: (_) =>
+          PageRouteBuilder<void>(pageBuilder: (_, _, _) => const LockScreen()),
+    ),
+  );
 }
 
 class LockScreen extends ConsumerStatefulWidget {
@@ -157,7 +156,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 380),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: KoloSpace.xl),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: KoloSpace.xl,
+                    ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       mainAxisSize: MainAxisSize.max,
@@ -169,8 +170,11 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                             const SizedBox(height: KoloSpace.l),
                             Semantics(
                               header: true,
-                              child: Text('Enter your Kolo PIN',
-                                  style: KoloType.title3, textAlign: TextAlign.center),
+                              child: Text(
+                                'Enter PIN',
+                                style: KoloType.title2,
+                                textAlign: TextAlign.center,
+                              ),
                             ),
                             if (auth.notice != null) ...[
                               const SizedBox(height: KoloSpace.m),
@@ -182,7 +186,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                               message: message,
                               messageIsError: _messageIsError || lockedOut,
                               biometricKind: auth.biometricKind,
-                              onBiometric: auth.canUseBiometrics ? _useBiometrics : null,
+                              onBiometric: auth.canUseBiometrics
+                                  ? _useBiometrics
+                                  : null,
                               onCompleted: _submitPin,
                             ),
                           ],
@@ -192,9 +198,12 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                           child: CupertinoButton(
                             minimumSize: const Size(44, 44),
                             onPressed: _forgotPin,
-                            child: Text('Forgot PIN?',
-                                style: KoloType.subheadline.copyWith(
-                                    color: context.resolve(KoloColors.clay))),
+                            child: Text(
+                              'Forgot PIN?',
+                              style: KoloType.subheadline.copyWith(
+                                color: context.resolve(KoloColors.clay),
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -216,22 +225,25 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        liveRegion: true,
-        child: Container(
-          padding: const EdgeInsets.all(KoloSpace.m),
-          decoration: BoxDecoration(
-            color: context.resolve(KoloColors.surface),
-            borderRadius: KoloSpace.rowRadius,
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.all(KoloSpace.m),
+      decoration: BoxDecoration(
+        color: context.resolve(KoloColors.surface),
+        borderRadius: KoloSpace.rowRadius,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            CupertinoIcons.info_circle_fill,
+            size: 20,
+            color: context.resolve(KoloColors.caution),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(CupertinoIcons.info_circle_fill,
-                  size: 20, color: context.resolve(KoloColors.caution)),
-              const SizedBox(width: KoloSpace.s),
-              Expanded(child: Text(text, style: KoloType.footnote)),
-            ],
-          ),
-        ),
-      );
+          const SizedBox(width: KoloSpace.s),
+          Expanded(child: Text(text, style: KoloType.footnote)),
+        ],
+      ),
+    ),
+  );
 }

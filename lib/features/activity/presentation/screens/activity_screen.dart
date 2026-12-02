@@ -12,6 +12,7 @@ import 'package:kolo/features/ledger/presentation/controllers/ledger_controller.
 import 'package:kolo/shared/design_system/theme.dart';
 import 'package:kolo/shared/widgets/amount_text.dart';
 import 'package:kolo/shared/widgets/components.dart';
+import 'package:kolo/shared/widgets/motion.dart';
 import 'package:kolo/shared/widgets/page.dart';
 import 'package:kolo/shared/widgets/row_group.dart';
 
@@ -49,10 +50,12 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final ledger = ref.read(ledgerProvider.notifier);
     ledger.deleteTransaction(t);
     Haptics.tap();
-    showBanner(context,
-        message: 'Transaction deleted',
-        actionLabel: 'Undo',
-        onAction: () => ledger.addTransaction(t));
+    showBanner(
+      context,
+      message: 'Transaction deleted',
+      actionLabel: 'Undo',
+      onAction: () => ledger.addTransaction(t),
+    );
   }
 
   @override
@@ -67,7 +70,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           children: [
             CupertinoSearchTextField(
               controller: _search,
-              placeholder: 'Search merchants, categories, notes',
+              placeholder: 'Search',
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: KoloSpace.m),
@@ -99,7 +102,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         ),
       ];
     } else {
-      final groups = groupByDay(data.transactions.where((t) => _matches(t, data)));
+      final groups = groupByDay(
+        data.transactions.where((t) => _matches(t, data)),
+      );
       body = groups.isEmpty
           ? [
               SliverToBoxAdapter(
@@ -107,7 +112,6 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     ? EmptyState(
                         icon: CupertinoIcons.creditcard,
                         title: 'No transactions',
-                        message: 'Add what you spend and earn to keep your budget accurate.',
                         action: CupertinoButton(
                           onPressed: () => showAddTransaction(context),
                           child: const Text('Add Transaction'),
@@ -116,43 +120,55 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     : EmptyState(
                         icon: CupertinoIcons.search,
                         title: 'No results for “${_search.text.trim()}”',
-                        message: 'Check the spelling or try a different search.',
                       ),
               ),
             ]
           : [
-              for (final (day, txns) in groups)
-                SliverMainAxisGroup(slivers: [
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _DayHeader(
-                      title: Dates.dayHeader(day, now),
-                      net: txns.fold(0, (s, t) => s + t.signedAmount),
-                      textScaler: MediaQuery.textScalerOf(context),
+              for (final (g, (day, txns)) in groups.indexed)
+                SliverMainAxisGroup(
+                  slivers: [
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _DayHeader(
+                        title: Dates.dayHeader(day, now),
+                        net: txns.fold(0, (s, t) => s + t.signedAmount),
+                        textScaler: MediaQuery.textScalerOf(context),
+                      ),
                     ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: RowGroup(children: [
-                      for (final t in txns)
-                        Dismissible(
-                          key: ValueKey(t.id),
-                          direction: DismissDirection.endToStart,
-                          background: const _DeleteBackground(),
-                          onDismissed: (_) => _delete(t),
-                          child: TransactionRow(
-                            txn: t,
-                            category: data.category(t.categoryId),
-                            customActions: {
-                              const CustomSemanticsAction(label: 'Delete'): () => _delete(t),
-                            },
-                            onTap: () => Navigator.of(context).push(CupertinoPageRoute<void>(
-                              builder: (_) => TransactionDetailScreen(txnId: t.id),
-                            )),
-                          ),
+                    SliverToBoxAdapter(
+                      child: Entrance(
+                        index: g,
+                        child: RowGroup(
+                          children: [
+                            for (final t in txns)
+                              Dismissible(
+                                key: ValueKey(t.id),
+                                direction: DismissDirection.endToStart,
+                                background: const _DeleteBackground(),
+                                onDismissed: (_) => _delete(t),
+                                child: TransactionRow(
+                                  txn: t,
+                                  category: data.category(t.categoryId),
+                                  customActions: {
+                                    const CustomSemanticsAction(
+                                      label: 'Delete',
+                                    ): () =>
+                                        _delete(t),
+                                  },
+                                  onTap: () => Navigator.of(context).push(
+                                    CupertinoPageRoute<void>(
+                                      builder: (_) =>
+                                          TransactionDetailScreen(txnId: t.id),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                    ]),
-                  ),
-                ]),
+                      ),
+                    ),
+                  ],
+                ),
             ];
     }
 
@@ -174,23 +190,30 @@ class _DeleteBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        color: context.resolve(CupertinoColors.systemRed),
-        alignment: AlignmentDirectional.centerEnd,
-        padding: const EdgeInsets.only(right: 24),
-        child: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(CupertinoIcons.trash, color: CupertinoColors.white),
-            SizedBox(height: 2),
-            Text('Delete', style: TextStyle(color: CupertinoColors.white, fontSize: 13)),
-          ],
+    color: context.resolve(CupertinoColors.systemRed),
+    alignment: AlignmentDirectional.centerEnd,
+    padding: const EdgeInsets.only(right: 24),
+    child: const Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(CupertinoIcons.trash, color: CupertinoColors.white),
+        SizedBox(height: 2),
+        Text(
+          'Delete',
+          style: TextStyle(color: CupertinoColors.white, fontSize: 13),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 /// Sticky day header with that day's net total.
 class _DayHeader extends SliverPersistentHeaderDelegate {
-  _DayHeader({required this.title, required this.net, required this.textScaler});
+  _DayHeader({
+    required this.title,
+    required this.net,
+    required this.textScaler,
+  });
   final String title;
   final int net;
   final TextScaler textScaler;
@@ -203,7 +226,11 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
   double get maxExtent => _height;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
     final secondary = context.resolve(KoloColors.secondaryLabel);
     return Container(
       color: context.resolve(KoloColors.background),
@@ -214,15 +241,21 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
         child: Row(
           children: [
             Expanded(
-              child: Text(title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: KoloType.subheadline.copyWith(fontWeight: FontWeight.w600)),
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: KoloType.subheadline.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
-            AmountText(net,
-                signed: true,
-                semanticPrefix: 'Net ',
-                style: KoloType.subheadline.copyWith(color: secondary)),
+            AmountText(
+              net,
+              signed: true,
+              semanticPrefix: 'Net ',
+              style: KoloType.subheadline.copyWith(color: secondary),
+            ),
           ],
         ),
       ),

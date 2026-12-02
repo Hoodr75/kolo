@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/cupertino.dart';
 import 'package:kolo/features/activity/domain/transaction.dart';
 import 'package:kolo/features/budgets/domain/budget_category.dart';
 import 'package:kolo/features/budgets/domain/budget_period.dart';
@@ -18,60 +17,69 @@ abstract final class DemoSeed {
 
   static final categories = <BudgetCategory>[
     const BudgetCategory(
-        id: 'groceries',
-        name: 'Groceries',
-        icon: CupertinoIcons.cart_fill,
-        color: CategoryHues.orange,
-        budget: 120000 * _naira),
+      id: 'groceries',
+      name: 'Groceries',
+      art: 'groceries',
+      color: CategoryHues.orange,
+      budget: 120000 * _naira,
+    ),
     const BudgetCategory(
-        id: 'eating_out',
-        name: 'Eating out',
-        icon: CupertinoIcons.flame_fill,
-        color: CategoryHues.brown,
-        budget: 40000 * _naira),
+      id: 'eating_out',
+      name: 'Eating out',
+      art: 'eating_out',
+      color: CategoryHues.brown,
+      budget: 40000 * _naira,
+    ),
     const BudgetCategory(
-        id: 'transport',
-        name: 'Transport',
-        icon: CupertinoIcons.car_fill,
-        color: CategoryHues.blue,
-        budget: 70000 * _naira),
+      id: 'transport',
+      name: 'Transport',
+      art: 'transport',
+      color: CategoryHues.blue,
+      budget: 70000 * _naira,
+    ),
     const BudgetCategory(
-        id: 'data',
-        name: 'Data & airtime',
-        icon: CupertinoIcons.antenna_radiowaves_left_right,
-        color: CategoryHues.indigo,
-        budget: 20000 * _naira),
+      id: 'data',
+      name: 'Data & airtime',
+      art: 'data',
+      color: CategoryHues.indigo,
+      budget: 20000 * _naira,
+    ),
     const BudgetCategory(
-        id: 'shopping',
-        name: 'Shopping',
-        icon: CupertinoIcons.bag_fill,
-        color: CategoryHues.amber,
-        budget: 50000 * _naira),
+      id: 'shopping',
+      name: 'Shopping',
+      art: 'shopping',
+      color: CategoryHues.amber,
+      budget: 50000 * _naira,
+    ),
     const BudgetCategory(
-        id: 'entertainment',
-        name: 'Entertainment',
-        icon: CupertinoIcons.tickets_fill,
-        color: CategoryHues.pink,
-        budget: 25000 * _naira),
+      id: 'entertainment',
+      name: 'Entertainment',
+      art: 'entertainment',
+      color: CategoryHues.pink,
+      budget: 25000 * _naira,
+    ),
     const BudgetCategory(
-        id: 'health',
-        name: 'Health',
-        icon: CupertinoIcons.bandage_fill,
-        color: CategoryHues.teal,
-        budget: 20000 * _naira),
+      id: 'health',
+      name: 'Health',
+      art: 'health',
+      color: CategoryHues.teal,
+      budget: 20000 * _naira,
+    ),
     const BudgetCategory(
-        id: 'family',
-        name: 'Family & giving',
-        icon: CupertinoIcons.person_2_fill,
-        color: CategoryHues.slate,
-        budget: 60000 * _naira),
+      id: 'family',
+      name: 'Family & giving',
+      art: 'family',
+      color: CategoryHues.slate,
+      budget: 60000 * _naira,
+    ),
     const BudgetCategory(
-        id: 'bills',
-        name: 'Bills & utilities',
-        icon: CupertinoIcons.bolt_fill,
-        color: CategoryHues.purple,
-        budget: 80000 * _naira,
-        isBill: true),
+      id: 'bills',
+      name: 'Bills & utilities',
+      art: 'bills',
+      color: CategoryHues.purple,
+      budget: 80000 * _naira,
+      isBill: true,
+    ),
   ];
 
   static const _merchants = <String, List<String>>{
@@ -131,13 +139,15 @@ abstract final class DemoSeed {
   static LedgerData build({required DateTime now, required int startDay}) {
     final current = BudgetPeriod.containing(now, startDay: startDay);
     final periods = [current.previous.previous, current.previous, current];
-    final txns = <Txn>[
-      for (final p in periods) ..._transactionsFor(p, now),
-    ]..sort((a, b) => b.date.compareTo(a.date));
+    final txns = <Txn>[for (final p in periods) ..._transactionsFor(p, now)]
+      ..sort((a, b) => b.date.compareTo(a.date));
 
     return LedgerData(
       profile: const Profile(
-          firstName: 'Ada', lastName: 'Obi', expectedIncome: salary),
+        firstName: 'Ada',
+        lastName: 'Obi',
+        expectedIncome: salary,
+      ),
       categories: categories,
       transactions: txns,
       goals: _goals(now, startDay),
@@ -145,17 +155,21 @@ abstract final class DemoSeed {
   }
 
   static List<Txn> _transactionsFor(BudgetPeriod period, DateTime now) {
-    final seed = period.start.year * 10000 +
-        period.start.month * 100 +
-        period.start.day;
+    final seed =
+        period.start.year * 10000 + period.start.month * 100 + period.start.day;
     final out = <Txn>[];
     var n = 0;
     String id() => 'demo-$seed-${n++}';
 
     DateTime? at(int dayOffset, Random r) {
       final day = period.start.add(Duration(days: dayOffset));
-      final time = DateTime(day.year, day.month, day.day, 8 + r.nextInt(13),
-          r.nextInt(60));
+      final time = DateTime(
+        day.year,
+        day.month,
+        day.day,
+        8 + r.nextInt(13),
+        r.nextInt(60),
+      );
       if (time.isAfter(now)) return null;
       return time;
     }
@@ -165,26 +179,30 @@ abstract final class DemoSeed {
     // Income.
     final payday = at(0, r);
     if (payday != null) {
-      out.add(Txn(
-        id: id(),
-        title: 'Salary · Brightpath Ltd',
-        amount: salary,
-        kind: TxnKind.income,
-        date: payday,
-        recurring: true,
-      ));
+      out.add(
+        Txn(
+          id: id(),
+          title: 'Salary · Brightpath Ltd',
+          amount: salary,
+          kind: TxnKind.income,
+          date: payday,
+          recurring: true,
+        ),
+      );
     }
     if (period.end.isBefore(now)) {
       final freelance = at(13, r);
       if (freelance != null) {
-        out.add(Txn(
-          id: id(),
-          title: 'Design retainer',
-          amount: 120000 * _naira,
-          kind: TxnKind.income,
-          date: freelance,
-          note: 'Logo refresh for a client',
-        ));
+        out.add(
+          Txn(
+            id: id(),
+            title: 'Design retainer',
+            amount: 120000 * _naira,
+            kind: TxnKind.income,
+            date: freelance,
+            note: 'Logo refresh for a client',
+          ),
+        );
       }
     }
 
@@ -192,15 +210,17 @@ abstract final class DemoSeed {
     for (final (title, naira, offset) in _bills) {
       final date = at(offset, r);
       if (date == null) continue;
-      out.add(Txn(
-        id: id(),
-        title: title,
-        amount: naira * _naira,
-        kind: TxnKind.expense,
-        categoryId: 'bills',
-        date: date,
-        recurring: true,
-      ));
+      out.add(
+        Txn(
+          id: id(),
+          title: title,
+          amount: naira * _naira,
+          kind: TxnKind.expense,
+          categoryId: 'bills',
+          date: date,
+          recurring: true,
+        ),
+      );
     }
 
     // Everyday spending.
@@ -218,40 +238,50 @@ abstract final class DemoSeed {
         final raw = perDay / probability * (0.55 + cr.nextDouble() * 0.9);
         // Round to the nearest ₦50, minimum ₦200.
         final amount = max(20000, (raw / 5000).round() * 5000);
-        out.add(Txn(
-          id: id(),
-          title: merchants[cr.nextInt(merchants.length)],
-          amount: amount,
-          kind: TxnKind.expense,
-          categoryId: category.id,
-          date: date,
-        ));
+        out.add(
+          Txn(
+            id: id(),
+            title: merchants[cr.nextInt(merchants.length)],
+            amount: amount,
+            kind: TxnKind.expense,
+            categoryId: category.id,
+            date: date,
+          ),
+        );
       }
     }
     return out;
   }
 
   static List<SavingsGoal> _goals(DateTime now, int startDay) {
-    List<Contribution> history(String goalId, int monthly, int months,
-        {List<(int, int, String)> extras = const []}) {
+    List<Contribution> history(
+      String goalId,
+      int monthly,
+      int months, {
+      List<(int, int, String)> extras = const [],
+    }) {
       final out = <Contribution>[];
       for (var i = months - 1; i >= 0; i--) {
         final date = DateTime(now.year, now.month - i, startDay + 1, 9);
         if (date.isAfter(now)) continue;
-        out.add(Contribution(
-          id: '$goalId-plan-$i',
-          amount: monthly,
-          date: date,
-          label: 'Monthly plan',
-        ));
+        out.add(
+          Contribution(
+            id: '$goalId-plan-$i',
+            amount: monthly,
+            date: date,
+            label: 'Monthly plan',
+          ),
+        );
       }
       for (final (monthsAgo, naira, label) in extras) {
-        out.add(Contribution(
-          id: '$goalId-extra-$monthsAgo-$label',
-          amount: naira * _naira,
-          date: DateTime(now.year, now.month - monthsAgo, 9, 18),
-          label: label,
-        ));
+        out.add(
+          Contribution(
+            id: '$goalId-extra-$monthsAgo-$label',
+            amount: naira * _naira,
+            date: DateTime(now.year, now.month - monthsAgo, 9, 18),
+            label: label,
+          ),
+        );
       }
       out.sort((a, b) => b.date.compareTo(a.date));
       return out;
@@ -263,45 +293,59 @@ abstract final class DemoSeed {
       SavingsGoal(
         id: 'rent',
         name: 'Rent, ${monthsAhead(7).year}',
-        icon: CupertinoIcons.house_fill,
+        art: 'house',
         target: 2400000 * _naira,
         targetDate: monthsAhead(7),
         monthlyPlan: 200000 * _naira,
         lockedUntil: monthsAhead(7),
-        contributions: history('rent', 200000 * _naira, 6,
-            extras: [(2, 250000, 'Bonus top-up')]),
+        contributions: history(
+          'rent',
+          200000 * _naira,
+          6,
+          extras: [(2, 250000, 'Bonus top-up')],
+        ),
       ),
       SavingsGoal(
         id: 'emergency',
         name: 'Emergency fund',
-        icon: CupertinoIcons.shield_lefthalf_fill,
+        art: 'shield',
         target: 1500000 * _naira,
         targetDate: monthsAhead(18),
         monthlyPlan: 60000 * _naira,
-        contributions: history('emergency', 60000 * _naira, 12, extras: [
-          (4, -45000, 'Car repair'),
-          (1, 65000, 'Top-up'),
-        ]),
+        contributions: history(
+          'emergency',
+          60000 * _naira,
+          12,
+          extras: [(4, -45000, 'Car repair'), (1, 65000, 'Top-up')],
+        ),
       ),
       SavingsGoal(
         id: 'mum60',
         name: "Mum's 60th",
-        icon: CupertinoIcons.gift_fill,
+        art: 'gift',
         target: 400000 * _naira,
         targetDate: monthsAhead(6),
         monthlyPlan: 25000 * _naira,
-        contributions: history('mum60', 25000 * _naira, 10,
-            extras: [(3, 60000, 'Top-up')]),
+        contributions: history(
+          'mum60',
+          25000 * _naira,
+          10,
+          extras: [(3, 60000, 'Top-up')],
+        ),
       ),
       SavingsGoal(
         id: 'laptop',
         name: 'New laptop',
-        icon: CupertinoIcons.device_laptop,
+        art: 'laptop',
         target: 1200000 * _naira,
         targetDate: monthsAhead(8),
         monthlyPlan: 30000 * _naira,
-        contributions: history('laptop', 30000 * _naira, 5,
-            extras: [(1, 40000, 'Top-up')]),
+        contributions: history(
+          'laptop',
+          30000 * _naira,
+          5,
+          extras: [(1, 40000, 'Top-up')],
+        ),
       ),
     ];
   }

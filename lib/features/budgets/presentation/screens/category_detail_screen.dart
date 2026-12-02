@@ -22,7 +22,11 @@ import 'package:kolo/shared/widgets/row_group.dart';
 import 'package:kolo/shared/widgets/sheet.dart';
 
 class CategoryDetailScreen extends ConsumerWidget {
-  const CategoryDetailScreen({super.key, required this.categoryId, this.period});
+  const CategoryDetailScreen({
+    super.key,
+    required this.categoryId,
+    this.period,
+  });
   final String categoryId;
 
   /// Defaults to the current period.
@@ -36,11 +40,15 @@ class CategoryDetailScreen extends ConsumerWidget {
     final BudgetPeriod period = this.period ?? ref.watch(currentPeriodProvider);
     final category = data?.category(categoryId);
     if (data == null || category == null) {
-      return const CupertinoPageScaffold(child: Center(child: CupertinoActivityIndicator()));
+      return const CupertinoPageScaffold(
+        child: Center(child: CupertinoActivityIndicator()),
+      );
     }
 
     final summary = PeriodSummary.of(data, period, now);
-    final progress = summary.categories.firstWhere((c) => c.category.id == categoryId);
+    final progress = summary.categories.firstWhere(
+      (c) => c.category.id == categoryId,
+    );
     final txns = data.transactions
         .where((t) => t.categoryId == categoryId && period.contains(t.date))
         .toList();
@@ -48,7 +56,9 @@ class CategoryDetailScreen extends ConsumerWidget {
     for (final t in txns) {
       daily[period.dayIndex(t.date)] += t.amount;
     }
-    final todayIndex = period.contains(now) ? period.dayIndex(now) : period.lengthInDays - 1;
+    final todayIndex = period.contains(now)
+        ? period.dayIndex(now)
+        : period.lengthInDays - 1;
     final daysSoFar = todayIndex + 1;
     final average = progress.spent ~/ daysSoFar;
     var peak = 0;
@@ -61,10 +71,10 @@ class CategoryDetailScreen extends ConsumerWidget {
     final chartLabel = hidden
         ? 'Daily spending chart. Amounts hidden.'
         : progress.spent == 0
-            ? 'Daily spending chart. Nothing spent on ${category.name} this period.'
-            : 'Daily spending on ${category.name}, ${period.label}. '
-                'Highest day ${Dates.full(period.start.add(Duration(days: peak)))} '
-                'at ${Money.spoken(daily[peak])}. Average ${Money.spoken(average)} a day.';
+        ? 'Daily spending chart. Nothing spent on ${category.name} this period.'
+        : 'Daily spending on ${category.name}, ${period.label}. '
+              'Highest day ${Dates.full(period.start.add(Duration(days: peak)))} '
+              'at ${Money.spoken(daily[peak])}. Average ${Money.spoken(average)} a day.';
 
     return LargeTitlePage(
       title: category.name,
@@ -90,13 +100,26 @@ class CategoryDetailScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AmountText(progress.spent, style: KoloType.title1, semanticPrefix: 'Spent '),
+                        AmountText(
+                          progress.spent,
+                          style: KoloType.title1,
+                          semanticPrefix: 'Spent ',
+                        ),
                         Row(
                           children: [
-                            Text('of ', style: KoloType.subheadline.copyWith(color: secondary)),
-                            AmountText(progress.budget,
-                                style: KoloType.subheadline.copyWith(color: secondary),
-                                semanticPrefix: 'of a budget of '),
+                            Text(
+                              'of ',
+                              style: KoloType.subheadline.copyWith(
+                                color: secondary,
+                              ),
+                            ),
+                            AmountText(
+                              progress.budget,
+                              style: KoloType.subheadline.copyWith(
+                                color: secondary,
+                              ),
+                              semanticPrefix: 'of a budget of ',
+                            ),
                           ],
                         ),
                       ],
@@ -107,7 +130,9 @@ class CategoryDetailScreen extends ConsumerWidget {
               const SizedBox(height: KoloSpace.m),
               PaceBar(
                 value: progress.ratio,
-                color: StatusLabel.colorFor(progress.status) == KoloColors.secondaryLabel
+                color:
+                    StatusLabel.colorFor(progress.status) ==
+                        KoloColors.secondaryLabel
                     ? category.color
                     : StatusLabel.colorFor(progress.status),
                 marker: category.isBill ? null : progress.elapsed,
@@ -122,10 +147,16 @@ class CategoryDetailScreen extends ConsumerWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      AmountText(progress.left.abs(),
-                          style: KoloType.subheadline.copyWith(fontWeight: FontWeight.w600)),
-                      Text(over ? ' over budget' : ' left',
-                          style: KoloType.subheadline.copyWith(color: secondary)),
+                      AmountText(
+                        progress.left.abs(),
+                        style: KoloType.subheadline.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        over ? ' over budget' : ' left',
+                        style: KoloType.subheadline.copyWith(color: secondary),
+                      ),
                     ],
                   ),
                 ],
@@ -140,10 +171,20 @@ class CategoryDetailScreen extends ConsumerWidget {
             children: [
               Wrap(
                 children: [
-                  Text('Average ', style: KoloType.subheadline.copyWith(color: secondary)),
-                  AmountText(average,
-                      style: KoloType.subheadline.copyWith(fontWeight: FontWeight.w600)),
-                  Text(' a day', style: KoloType.subheadline.copyWith(color: secondary)),
+                  Text(
+                    'Average ',
+                    style: KoloType.subheadline.copyWith(color: secondary),
+                  ),
+                  AmountText(
+                    average,
+                    style: KoloType.subheadline.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    ' a day',
+                    style: KoloType.subheadline.copyWith(color: secondary),
+                  ),
                 ],
               ),
               const SizedBox(height: KoloSpace.m),
@@ -157,9 +198,15 @@ class CategoryDetailScreen extends ConsumerWidget {
               ExcludeSemantics(
                 child: Row(
                   children: [
-                    Text(Dates.short(period.start), style: KoloType.caption.copyWith(color: secondary)),
+                    Text(
+                      Dates.short(period.start),
+                      style: KoloType.caption.copyWith(color: secondary),
+                    ),
                     const Spacer(),
-                    Text(Dates.short(period.lastDay), style: KoloType.caption.copyWith(color: secondary)),
+                    Text(
+                      Dates.short(period.lastDay),
+                      style: KoloType.caption.copyWith(color: secondary),
+                    ),
                   ],
                 ),
               ),
@@ -172,23 +219,23 @@ class CategoryDetailScreen extends ConsumerWidget {
           onAction: () => showAddTransaction(context, categoryId: categoryId),
         ),
         if (txns.isEmpty)
-          EmptyState(
-            icon: category.icon,
-            title: 'Nothing spent yet',
-            message: 'Spending on ${category.name} this period will appear here.',
-          )
+          EmptyState(art: category.art, title: 'Nothing spent yet')
         else
-          RowGroup(children: [
-            for (final t in txns)
-              TransactionRow(
-                txn: t,
-                category: category,
-                showDate: true,
-                onTap: () => Navigator.of(context).push(CupertinoPageRoute<void>(
-                  builder: (_) => TransactionDetailScreen(txnId: t.id),
-                )),
-              ),
-          ]),
+          RowGroup(
+            children: [
+              for (final t in txns)
+                TransactionRow(
+                  txn: t,
+                  category: category,
+                  showDate: true,
+                  onTap: () => Navigator.of(context).push(
+                    CupertinoPageRoute<void>(
+                      builder: (_) => TransactionDetailScreen(txnId: t.id),
+                    ),
+                  ),
+                ),
+            ],
+          ),
       ],
     );
   }

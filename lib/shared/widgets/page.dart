@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:kolo/shared/design_system/theme.dart';
+import 'package:kolo/shared/widgets/motion.dart';
 
 /// A tab's root page: large title that collapses on scroll, pull to refresh,
 /// and content centred on wide screens.
@@ -13,6 +14,7 @@ class LargeTitlePage extends StatelessWidget {
     this.children,
     this.slivers,
     this.previousPageTitle,
+    this.animateIn = true,
   }) : assert((children == null) != (slivers == null));
 
   final String title;
@@ -27,6 +29,9 @@ class LargeTitlePage extends StatelessWidget {
   /// Or slivers, for sticky headers.
   final List<Widget>? slivers;
 
+  /// Staggers [children] in the first time they appear.
+  final bool animateIn;
+
   @override
   Widget build(BuildContext context) {
     final inset = context.pageInset;
@@ -36,20 +41,24 @@ class LargeTitlePage extends StatelessWidget {
         slivers: [
           CupertinoSliverNavigationBar(
             largeTitle: Text(title),
+            backgroundColor: KoloColors.background,
             leading: leading,
             trailing: trailing,
             previousPageTitle: previousPageTitle,
             border: null,
             stretch: true,
           ),
-          if (onRefresh != null) CupertinoSliverRefreshControl(onRefresh: onRefresh),
+          if (onRefresh != null)
+            CupertinoSliverRefreshControl(onRefresh: onRefresh),
           SliverSafeArea(
             top: false,
             sliver: SliverPadding(
               padding: EdgeInsets.fromLTRB(inset, 0, inset, KoloSpace.xxl),
               sliver: slivers != null
                   ? SliverMainAxisGroup(slivers: slivers!)
-                  : SliverList.list(children: children!),
+                  : SliverList.list(
+                      children: animateIn ? staggered(children!) : children!,
+                    ),
             ),
           ),
         ],
@@ -65,10 +74,17 @@ class GroupFootnote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(KoloSpace.l, KoloSpace.s, KoloSpace.l, 0),
-        child: Text(
-          text,
-          style: KoloType.footnote.copyWith(color: context.resolve(KoloColors.secondaryLabel)),
-        ),
-      );
+    padding: const EdgeInsets.fromLTRB(
+      KoloSpace.l,
+      KoloSpace.s,
+      KoloSpace.l,
+      0,
+    ),
+    child: Text(
+      text,
+      style: KoloType.footnote.copyWith(
+        color: context.resolve(KoloColors.secondaryLabel),
+      ),
+    ),
+  );
 }

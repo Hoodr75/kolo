@@ -20,8 +20,9 @@ Future<bool> confirmIdentity(
 }) async {
   final auth = ref.read(authProvider);
   if (allowBiometrics && auth.canUseBiometrics) {
-    final outcome =
-        await ref.read(authProvider.notifier).confirmWithBiometrics();
+    final outcome = await ref
+        .read(authProvider.notifier)
+        .confirmWithBiometrics();
     if (outcome == BiometricOutcome.success) return true;
   }
   if (!context.mounted) return false;
@@ -90,8 +91,9 @@ class _PinConfirmSheetState extends ConsumerState<_PinConfirmSheet> {
             Text(
               widget.reason,
               textAlign: TextAlign.center,
-              style: KoloType.subheadline
-                  .copyWith(color: context.resolve(KoloColors.secondaryLabel)),
+              style: KoloType.subheadline.copyWith(
+                color: context.resolve(KoloColors.secondaryLabel),
+              ),
             ),
             const SizedBox(height: KoloSpace.xl),
             Center(

@@ -13,18 +13,24 @@ import 'package:kolo/shared/widgets/sheet.dart';
 Future<void> showAddTransaction(BuildContext context, {String? categoryId}) =>
     presentSheet<void>(
       context,
-      (controller) => AddTransactionSheet(controller: controller, categoryId: categoryId),
+      (controller) =>
+          AddTransactionSheet(controller: controller, categoryId: categoryId),
     );
 
 /// Quick add: the amount is focused immediately, the category is a tap and
 /// the date defaults to today. Add stays disabled until the entry is valid.
 class AddTransactionSheet extends ConsumerStatefulWidget {
-  const AddTransactionSheet({super.key, required this.controller, this.categoryId});
+  const AddTransactionSheet({
+    super.key,
+    required this.controller,
+    this.categoryId,
+  });
   final ScrollController controller;
   final String? categoryId;
 
   @override
-  ConsumerState<AddTransactionSheet> createState() => _AddTransactionSheetState();
+  ConsumerState<AddTransactionSheet> createState() =>
+      _AddTransactionSheetState();
 }
 
 class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
@@ -57,7 +63,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
       (_kobo ?? 0) > 0 && (_kind == TxnKind.income || _categoryId != null);
 
   bool get _dirty =>
-      _amount.text.isNotEmpty || _title.text.isNotEmpty || _note.text.isNotEmpty;
+      _amount.text.isNotEmpty ||
+      _title.text.isNotEmpty ||
+      _note.text.isNotEmpty;
 
   Future<void> _cancel() async {
     if (!_dirty || await confirmDiscard(context)) {
@@ -149,9 +157,12 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           if (_kind == TxnKind.expense) ...[
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: KoloSpace.s),
-              child: Text('Category',
-                  style: KoloType.footnote.copyWith(
-                      color: context.resolve(KoloColors.secondaryLabel))),
+              child: Text(
+                'Category',
+                style: KoloType.footnote.copyWith(
+                  color: context.resolve(KoloColors.secondaryLabel),
+                ),
+              ),
             ),
             Wrap(
               spacing: KoloSpace.s,
@@ -160,7 +171,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                 for (final c in categories)
                   ChoiceChip(
                     label: c.name,
-                    icon: c.icon,
+                    art: c.art,
                     color: c.color,
                     selected: c.id == _categoryId,
                     onTap: () => setState(() => _categoryId = c.id),
@@ -176,7 +187,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
               CupertinoTextFormFieldRow(
                 controller: _title,
                 prefix: const Text('Description'),
-                placeholder: _kind == TxnKind.expense ? 'Shoprite, Bolt, MTN…' : 'Salary, refund…',
+                placeholder: _kind == TxnKind.expense
+                    ? 'Shoprite, Bolt, MTN…'
+                    : 'Salary, refund…',
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 textAlign: TextAlign.end,
@@ -186,7 +199,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                 title: 'Date',
                 info: Dates.dayHeader(_date, now),
                 trailing: Icon(
-                  _showDatePicker ? CupertinoIcons.chevron_up : CupertinoIcons.chevron_down,
+                  _showDatePicker
+                      ? CupertinoIcons.chevron_up
+                      : CupertinoIcons.chevron_down,
                   size: 16,
                 ),
                 onTap: () => setState(() => _showDatePicker = !_showDatePicker),
@@ -197,9 +212,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                   child: CupertinoDatePicker(
                     mode: CupertinoDatePickerMode.date,
                     initialDateTime: _date,
-                    maximumDate: Dates.dateOnly(now).add(const Duration(hours: 23)),
-                    minimumDate: Dates.dateOnly(now).subtract(const Duration(days: 365)),
-                    onDateTimeChanged: (d) => setState(() => _date = Dates.dateOnly(d)),
+                    maximumDate: Dates.dateOnly(
+                      now,
+                    ).add(const Duration(hours: 23)),
+                    minimumDate: Dates.dateOnly(
+                      now,
+                    ).subtract(const Duration(days: 365)),
+                    onDateTimeChanged: (d) =>
+                        setState(() => _date = Dates.dateOnly(d)),
                   ),
                 ),
               CupertinoTextFormFieldRow(

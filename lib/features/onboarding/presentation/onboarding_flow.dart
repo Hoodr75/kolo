@@ -8,7 +8,7 @@ class OnboardingFlow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Navigator(
-        onGenerateRoute: (_) =>
-            CupertinoPageRoute<void>(builder: (_) => const WelcomeScreen()),
-      );
+    onGenerateRoute: (_) =>
+        CupertinoPageRoute<void>(builder: (_) => const WelcomeScreen()),
+  );
 }

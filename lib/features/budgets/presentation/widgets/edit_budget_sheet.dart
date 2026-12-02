@@ -12,7 +12,11 @@ import 'package:kolo/shared/widgets/sheet.dart';
 
 /// Sets a category's budget, with a suggestion from recent history.
 class EditBudgetSheet extends ConsumerStatefulWidget {
-  const EditBudgetSheet({super.key, required this.category, required this.controller});
+  const EditBudgetSheet({
+    super.key,
+    required this.category,
+    required this.controller,
+  });
   final BudgetCategory category;
   final ScrollController controller;
 
@@ -22,7 +26,8 @@ class EditBudgetSheet extends ConsumerStatefulWidget {
 
 class _EditBudgetSheetState extends ConsumerState<EditBudgetSheet> {
   late final _amount = TextEditingController(
-      text: Money.groupDigits('${widget.category.budget ~/ 100}'));
+    text: Money.groupDigits('${widget.category.budget ~/ 100}'),
+  );
   bool _saving = false;
 
   @override
@@ -37,7 +42,9 @@ class _EditBudgetSheetState extends ConsumerState<EditBudgetSheet> {
     final totals = [
       for (final p in periods)
         data.transactions
-            .where((t) => t.categoryId == widget.category.id && p.contains(t.date))
+            .where(
+              (t) => t.categoryId == widget.category.id && p.contains(t.date),
+            )
             .fold(0, (s, t) => s + t.amount),
     ].where((t) => t > 0).toList();
     if (totals.isEmpty) return null;
@@ -49,7 +56,9 @@ class _EditBudgetSheetState extends ConsumerState<EditBudgetSheet> {
     final value = Money.parseNaira(_amount.text);
     if (value == null) return;
     setState(() => _saving = true);
-    await ref.read(ledgerProvider.notifier).setBudget(widget.category.id, value);
+    await ref
+        .read(ledgerProvider.notifier)
+        .setBudget(widget.category.id, value);
     if (!mounted) return;
     Haptics.success();
     Navigator.of(context).pop();
@@ -58,7 +67,9 @@ class _EditBudgetSheetState extends ConsumerState<EditBudgetSheet> {
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(ledgerProvider).value;
-    final suggestion = data == null ? null : _suggestion(data, ref.watch(currentPeriodProvider));
+    final suggestion = data == null
+        ? null
+        : _suggestion(data, ref.watch(currentPeriodProvider));
     final valid = (Money.parseNaira(_amount.text) ?? 0) > 0;
 
     return SheetScaffold(
@@ -78,26 +89,38 @@ class _EditBudgetSheetState extends ConsumerState<EditBudgetSheet> {
         Text(
           'per budget period',
           textAlign: TextAlign.center,
-          style: KoloType.subheadline.copyWith(color: context.resolve(KoloColors.secondaryLabel)),
+          style: KoloType.subheadline.copyWith(
+            color: context.resolve(KoloColors.secondaryLabel),
+          ),
         ),
         if (suggestion != null) ...[
           const SizedBox(height: KoloSpace.xl),
           KoloCard(
-            onTap: () => setState(() =>
-                _amount.text = Money.groupDigits('${suggestion ~/ 100}')),
+            onTap: () => setState(
+              () => _amount.text = Money.groupDigits('${suggestion ~/ 100}'),
+            ),
             semanticLabel: 'Use suggested budget, ${Money.spoken(suggestion)}',
             child: Row(
               children: [
-                Icon(CupertinoIcons.sparkles, color: context.resolve(KoloColors.clay)),
+                Icon(
+                  CupertinoIcons.sparkles,
+                  color: context.resolve(KoloColors.clay),
+                ),
                 const SizedBox(width: KoloSpace.m),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Use ${Money.format(suggestion)}', style: KoloType.headline),
-                      Text('Your average over the last two periods.',
-                          style: KoloType.footnote.copyWith(
-                              color: context.resolve(KoloColors.secondaryLabel))),
+                      Text(
+                        'Use ${Money.format(suggestion)}',
+                        style: KoloType.headline,
+                      ),
+                      Text(
+                        'Your average over the last two periods.',
+                        style: KoloType.footnote.copyWith(
+                          color: context.resolve(KoloColors.secondaryLabel),
+                        ),
+                      ),
                     ],
                   ),
                 ),

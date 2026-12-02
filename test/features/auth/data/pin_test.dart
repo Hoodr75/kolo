@@ -19,7 +19,11 @@ void main() {
       expect(PinPolicy.check('000000'), PinIssue.repeated);
       expect(PinPolicy.check('123456'), PinIssue.sequential);
       expect(PinPolicy.check('987654'), PinIssue.sequential);
-      expect(PinPolicy.check('890123'), PinIssue.sequential, reason: 'wraps 9 → 0');
+      expect(
+        PinPolicy.check('890123'),
+        PinIssue.sequential,
+        reason: 'wraps 9 → 0',
+      );
       expect(PinPolicy.check('121212'), PinIssue.common);
     });
   });
@@ -40,20 +44,30 @@ void main() {
     // Test vectors from RFC 7914 §11 and the widely published SHA-256
     // extension of RFC 6070.
     String derive(String p, String s, int c, int len) => pbkdf2Sha256(
-            utf8.encode(p), utf8.encode(s), c, len)
-        .map((b) => b.toRadixString(16).padLeft(2, '0'))
-        .join();
+      utf8.encode(p),
+      utf8.encode(s),
+      c,
+      len,
+    ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
     test('matches published vectors', () {
-      expect(derive('password', 'salt', 1, 32),
-          '120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b');
-      expect(derive('password', 'salt', 2, 32),
-          'ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43');
-      expect(derive('password', 'salt', 4096, 32),
-          'c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a');
-      expect(derive('passwd', 'salt', 1, 64),
-          '55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc'
-          '49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783');
+      expect(
+        derive('password', 'salt', 1, 32),
+        '120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b',
+      );
+      expect(
+        derive('password', 'salt', 2, 32),
+        'ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43',
+      );
+      expect(
+        derive('password', 'salt', 4096, 32),
+        'c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a',
+      );
+      expect(
+        derive('passwd', 'salt', 1, 64),
+        '55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc'
+        '49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783',
+      );
     });
   });
 
@@ -68,13 +82,19 @@ void main() {
     });
 
     test('salts every hash', () async {
-      expect(await PinHasher.hash('480261'), isNot(await PinHasher.hash('480261')));
+      expect(
+        await PinHasher.hash('480261'),
+        isNot(await PinHasher.hash('480261')),
+      );
     });
 
     test('rejects malformed records instead of throwing', () async {
       expect(await PinHasher.verify('480261', 'garbage'), isFalse);
       expect(await PinHasher.verify('480261', r'pbkdf2-sha256$x$a$b'), isFalse);
-      expect(await PinHasher.verify('480261', r'pbkdf2-sha256$10$!!$!!'), isFalse);
+      expect(
+        await PinHasher.verify('480261', r'pbkdf2-sha256$10$!!$!!'),
+        isFalse,
+      );
     });
 
     test('constant-time compare', () {

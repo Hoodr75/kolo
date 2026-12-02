@@ -32,25 +32,31 @@ class LedgerController extends AsyncNotifier<LedgerData> {
   }
 
   Future<void> addTransaction(Txn txn) => _mutate(
-        (d) => d.copyWith(
-          transactions: [txn, ...d.transactions]
-            ..sort((a, b) => b.date.compareTo(a.date)),
-        ),
-        (_) => ref.read(ledgerRepositoryProvider).saveTransaction(txn),
-      );
+    (d) => d.copyWith(
+      transactions: [txn, ...d.transactions]
+        ..sort((a, b) => b.date.compareTo(a.date)),
+    ),
+    (_) => ref.read(ledgerRepositoryProvider).saveTransaction(txn),
+  );
 
   Future<void> deleteTransaction(Txn txn) => _mutate(
-        (d) => d.copyWith(
-            transactions: [for (final t in d.transactions) if (t.id != txn.id) t]),
-        (_) => ref.read(ledgerRepositoryProvider).deleteTransaction(txn.id),
-      );
+    (d) => d.copyWith(
+      transactions: [
+        for (final t in d.transactions)
+          if (t.id != txn.id) t,
+      ],
+    ),
+    (_) => ref.read(ledgerRepositoryProvider).deleteTransaction(txn.id),
+  );
 
   Future<void> recategorise(Txn txn, String categoryId) {
     final updated = txn.copyWith(categoryId: categoryId);
     return _mutate(
-      (d) => d.copyWith(transactions: [
-        for (final t in d.transactions) t.id == txn.id ? updated : t
-      ]),
+      (d) => d.copyWith(
+        transactions: [
+          for (final t in d.transactions) t.id == txn.id ? updated : t,
+        ],
+      ),
       (_) => ref.read(ledgerRepositoryProvider).saveTransaction(updated),
     );
   }
@@ -60,9 +66,11 @@ class LedgerController extends AsyncNotifier<LedgerData> {
     if (category == null) return;
     final updated = category.copyWith(budget: amount);
     await _mutate(
-      (d) => d.copyWith(categories: [
-        for (final c in d.categories) c.id == categoryId ? updated : c
-      ]),
+      (d) => d.copyWith(
+        categories: [
+          for (final c in d.categories) c.id == categoryId ? updated : c,
+        ],
+      ),
       (_) => ref.read(ledgerRepositoryProvider).saveCategory(updated),
     );
   }
@@ -76,17 +84,14 @@ class LedgerController extends AsyncNotifier<LedgerData> {
     );
   }
 
-  Future<void> saveGoal(SavingsGoal goal) => _mutate(
-        (d) {
-          final exists = d.goals.any((g) => g.id == goal.id);
-          return d.copyWith(
-            goals: exists
-                ? [for (final g in d.goals) g.id == goal.id ? goal : g]
-                : [...d.goals, goal],
-          );
-        },
-        (_) => ref.read(ledgerRepositoryProvider).saveGoal(goal),
-      );
+  Future<void> saveGoal(SavingsGoal goal) => _mutate((d) {
+    final exists = d.goals.any((g) => g.id == goal.id);
+    return d.copyWith(
+      goals: exists
+          ? [for (final g in d.goals) g.id == goal.id ? goal : g]
+          : [...d.goals, goal],
+    );
+  }, (_) => ref.read(ledgerRepositoryProvider).saveGoal(goal));
 
   /// Positive [amount] adds money; negative withdraws.
   Future<void> contribute(String goalId, int amount, String label) async {
@@ -100,7 +105,8 @@ class LedgerController extends AsyncNotifier<LedgerData> {
       label: label,
     );
     await saveGoal(
-        goal.copyWith(contributions: [contribution, ...goal.contributions]));
+      goal.copyWith(contributions: [contribution, ...goal.contributions]),
+    );
   }
 
   Future<void> breakLock(String goalId) async {
@@ -110,14 +116,19 @@ class LedgerController extends AsyncNotifier<LedgerData> {
   }
 }
 
-final ledgerProvider =
-    AsyncNotifierProvider<LedgerController, LedgerData>(LedgerController.new);
+final ledgerProvider = AsyncNotifierProvider<LedgerController, LedgerData>(
+  LedgerController.new,
+);
 
 /// The budget period that contains today.
 final currentPeriodProvider = Provider<BudgetPeriod>((ref) {
-  final startDay =
-      ref.watch(preferencesProvider.select((p) => p.periodStartDay));
-  return BudgetPeriod.containing(ref.watch(clockProvider)(), startDay: startDay);
+  final startDay = ref.watch(
+    preferencesProvider.select((p) => p.periodStartDay),
+  );
+  return BudgetPeriod.containing(
+    ref.watch(clockProvider)(),
+    startDay: startDay,
+  );
 });
 
 /// Summary of the current period, or null while data loads.

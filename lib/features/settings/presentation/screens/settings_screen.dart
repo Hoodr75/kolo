@@ -35,8 +35,12 @@ class SettingsScreen extends ConsumerWidget {
       }
       // Turning biometrics off weakens nothing, but it changes how the app is
       // protected, so confirm with the PIN (not with the biometric itself).
-      final ok = await confirmIdentity(context, ref,
-          reason: 'Enter your PIN to turn off ${kind.label}.', allowBiometrics: false);
+      final ok = await confirmIdentity(
+        context,
+        ref,
+        reason: 'Enter your PIN to turn off ${kind.label}.',
+        allowBiometrics: false,
+      );
       if (ok) await controller.disableBiometrics();
     }
 
@@ -46,7 +50,8 @@ class SettingsScreen extends ConsumerWidget {
         builder: (context) => CupertinoActionSheet(
           title: const Text('Erase all Kolo data on this device?'),
           message: const Text(
-              'Your PIN, budgets, goals and transactions will be removed. This can’t be undone.'),
+            'Your PIN, budgets, goals and transactions will be removed. This can’t be undone.',
+          ),
           actions: [
             CupertinoActionSheetAction(
               isDestructiveAction: true,
@@ -62,8 +67,11 @@ class SettingsScreen extends ConsumerWidget {
         ),
       );
       if (!(ok ?? false) || !context.mounted) return;
-      final confirmed = await confirmIdentity(context, ref,
-          reason: 'Confirm it’s you to erase Kolo’s data from this device.');
+      final confirmed = await confirmIdentity(
+        context,
+        ref,
+        reason: 'Confirm it’s you to erase Kolo’s data from this device.',
+      );
       if (confirmed) await ref.read(authProvider.notifier).eraseEverything();
     }
 
@@ -75,7 +83,9 @@ class SettingsScreen extends ConsumerWidget {
       ),
       child: SafeArea(
         child: ListView(
-          padding: EdgeInsets.symmetric(horizontal: context.pageInset - KoloSpace.l),
+          padding: EdgeInsets.symmetric(
+            horizontal: context.pageInset - KoloSpace.l,
+          ),
           children: [
             if (profile != null)
               CupertinoListSection.insetGrouped(
@@ -91,12 +101,15 @@ class SettingsScreen extends ConsumerWidget {
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: Text(profile.initials,
-                          style: KoloType.headline
-                              .copyWith(color: context.resolve(KoloColors.clay))),
+                      child: Text(
+                        profile.initials,
+                        style: KoloType.headline.copyWith(
+                          color: context.resolve(KoloColors.clay),
+                        ),
+                      ),
                     ),
                     title: Text(profile.fullName, style: KoloType.title3),
-                    subtitle: const Text('Sample profile'),
+                    subtitle: const Text('Sample data'),
                   ),
                 ],
               ),
@@ -104,15 +117,17 @@ class SettingsScreen extends ConsumerWidget {
               backgroundColor: KoloColors.background,
               header: const Text('Security'),
               footer: Text(
-                'Kolo also locks after ${Preferences.idleTimeout.inMinutes} minutes without '
-                'activity and hides your screen in the app switcher.',
+                'Also locks after ${Preferences.idleTimeout.inMinutes} idle minutes.',
               ),
               children: [
                 if (auth.biometricsAvailable)
                   CupertinoListTile(
                     leading: _SettingIcon(
                       child: BiometricGlyph(
-                          kind: kind, size: 20, color: context.resolve(KoloColors.onClay)),
+                        kind: kind,
+                        size: 20,
+                        color: context.resolve(KoloColors.onClay),
+                      ),
                     ),
                     title: Text('Unlock with ${kind.label}'),
                     trailing: CupertinoSwitch(
@@ -126,7 +141,10 @@ class SettingsScreen extends ConsumerWidget {
                   title: const Text('Change PIN'),
                   trailing: const CupertinoListTileChevron(),
                   onTap: () => Navigator.of(context).push(
-                      CupertinoPageRoute<void>(builder: (_) => const ChangePinScreen())),
+                    CupertinoPageRoute<void>(
+                      builder: (_) => const ChangePinScreen(),
+                    ),
+                  ),
                 ),
                 InfoTile(
                   leading: const _SettingIcon(icon: CupertinoIcons.timer),
@@ -134,10 +152,15 @@ class SettingsScreen extends ConsumerWidget {
                   info: prefs.autoLock.shortLabel,
                   trailing: const CupertinoListTileChevron(),
                   onTap: () => Navigator.of(context).push(
-                      CupertinoPageRoute<void>(builder: (_) => const AutoLockScreen())),
+                    CupertinoPageRoute<void>(
+                      builder: (_) => const AutoLockScreen(),
+                    ),
+                  ),
                 ),
                 CupertinoListTile(
-                  leading: const _SettingIcon(icon: CupertinoIcons.lock_shield_fill),
+                  leading: const _SettingIcon(
+                    icon: CupertinoIcons.lock_shield_fill,
+                  ),
                   title: const Text('Lock Now'),
                   onTap: () => ref.read(authProvider.notifier).lock(),
                 ),
@@ -146,16 +169,19 @@ class SettingsScreen extends ConsumerWidget {
             CupertinoListSection.insetGrouped(
               backgroundColor: KoloColors.background,
               header: const Text('Privacy'),
-              footer: const Text(
-                  'Shows dots instead of amounts everywhere, including to VoiceOver.'),
+
               children: [
                 CupertinoListTile(
-                  leading: const _SettingIcon(icon: CupertinoIcons.eye_slash_fill),
+                  leading: const _SettingIcon(
+                    icon: CupertinoIcons.eye_slash_fill,
+                  ),
                   title: const Text('Hide Amounts'),
                   trailing: CupertinoSwitch(
                     value: prefs.hideAmounts,
                     activeTrackColor: KoloColors.clay,
-                    onChanged: (v) => ref.read(preferencesProvider.notifier).setHideAmounts(v),
+                    onChanged: (v) => ref
+                        .read(preferencesProvider.notifier)
+                        .setHideAmounts(v),
                   ),
                 ),
               ],
@@ -165,7 +191,9 @@ class SettingsScreen extends ConsumerWidget {
               header: const Text('Budget'),
               children: [
                 InfoTile(
-                  leading: const _SettingIcon(icon: CupertinoIcons.briefcase_fill),
+                  leading: const _SettingIcon(
+                    icon: CupertinoIcons.briefcase_fill,
+                  ),
                   title: 'Expected Income',
                   info: profile == null || prefs.hideAmounts
                       ? Money.masked
@@ -174,9 +202,12 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: profile == null
                       ? null
                       : () => presentSheet<void>(
-                            context,
-                            (c) => _IncomeSheet(initial: profile.expectedIncome, controller: c),
+                          context,
+                          (c) => _IncomeSheet(
+                            initial: profile.expectedIncome,
+                            controller: c,
                           ),
+                        ),
                 ),
                 InfoTile(
                   leading: const _SettingIcon(icon: CupertinoIcons.calendar),
@@ -184,18 +215,24 @@ class SettingsScreen extends ConsumerWidget {
                   info: 'On the ${Dates.ordinal(prefs.periodStartDay)}',
                   trailing: const CupertinoListTileChevron(),
                   onTap: () => Navigator.of(context).push(
-                      CupertinoPageRoute<void>(builder: (_) => const PeriodStartScreen())),
+                    CupertinoPageRoute<void>(
+                      builder: (_) => const PeriodStartScreen(),
+                    ),
+                  ),
                 ),
               ],
             ),
             CupertinoListSection.insetGrouped(
               backgroundColor: KoloColors.background,
-              footer: const Text(
-                  'Kolo 0.1.0 · Preview with sample data. Your data stays on this device.'),
+              footer: const Text('Kolo 0.1.0 · sample data'),
               children: [
                 CupertinoListTile(
-                  title: Text('Erase All Data',
-                      style: TextStyle(color: context.resolve(KoloColors.negative))),
+                  title: Text(
+                    'Erase All Data',
+                    style: TextStyle(
+                      color: context.resolve(KoloColors.negative),
+                    ),
+                  ),
                   onTap: eraseAll,
                 ),
               ],
@@ -214,18 +251,18 @@ class _SettingIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 30,
-        height: 30,
-        decoration: BoxDecoration(
-          color: context.resolve(KoloColors.clay),
-          borderRadius: BorderRadius.circular(7),
-        ),
-        alignment: Alignment.center,
-        child: IconTheme(
-          data: IconThemeData(color: context.resolve(KoloColors.onClay), size: 18),
-          child: child ?? Icon(icon),
-        ),
-      );
+    width: 30,
+    height: 30,
+    decoration: BoxDecoration(
+      color: context.resolve(KoloColors.clay),
+      borderRadius: BorderRadius.circular(7),
+    ),
+    alignment: Alignment.center,
+    child: IconTheme(
+      data: IconThemeData(color: context.resolve(KoloColors.onClay), size: 18),
+      child: child ?? Icon(icon),
+    ),
+  );
 }
 
 class _IncomeSheet extends ConsumerStatefulWidget {
@@ -238,8 +275,9 @@ class _IncomeSheet extends ConsumerStatefulWidget {
 }
 
 class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
-  late final _amount =
-      TextEditingController(text: Money.groupDigits('${widget.initial ~/ 100}'));
+  late final _amount = TextEditingController(
+    text: Money.groupDigits('${widget.initial ~/ 100}'),
+  );
 
   @override
   void dispose() {
@@ -265,7 +303,9 @@ class _IncomeSheetState extends ConsumerState<_IncomeSheet> {
         Text(
           'Take-home pay each budget period. Kolo uses it to work out what’s safe to spend.',
           textAlign: TextAlign.center,
-          style: KoloType.subheadline.copyWith(color: context.resolve(KoloColors.secondaryLabel)),
+          style: KoloType.subheadline.copyWith(
+            color: context.resolve(KoloColors.secondaryLabel),
+          ),
         ),
       ],
     );

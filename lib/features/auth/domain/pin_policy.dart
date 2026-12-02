@@ -1,5 +1,3 @@
-
-
 /// Rules for choosing an app PIN.
 ///
 /// A six-digit PIN has one million combinations. Rejecting the most-guessed
@@ -11,9 +9,23 @@ abstract final class PinPolicy {
   static const length = 6;
 
   static const _common = {
-    '123123', '121212', '112233', '101010', '696969', '123321', '159753',
-    '147258', '789456', '852456', '520520', '000123', '100200', '202020',
-    '232323', '010203', '102030',
+    '123123',
+    '121212',
+    '112233',
+    '101010',
+    '696969',
+    '123321',
+    '159753',
+    '147258',
+    '789456',
+    '852456',
+    '520520',
+    '000123',
+    '100200',
+    '202020',
+    '232323',
+    '010203',
+    '102030',
   };
 
   static PinIssue? check(String pin) {
@@ -35,15 +47,15 @@ abstract final class PinPolicy {
   }
 
   static String message(PinIssue issue) => switch (issue) {
-        PinIssue.wrongLength => 'Enter $length digits.',
-        PinIssue.notDigits => 'Use numbers only.',
-        PinIssue.repeated =>
-          'Avoid repeating one digit. Choose a PIN that’s harder to guess.',
-        PinIssue.sequential =>
-          'Avoid a run of numbers like 123456. Choose a PIN that’s harder to guess.',
-        PinIssue.common =>
-          'That PIN is too common. Choose one that’s harder to guess.',
-      };
+    PinIssue.wrongLength => 'Enter $length digits.',
+    PinIssue.notDigits => 'Use numbers only.',
+    PinIssue.repeated =>
+      'Avoid repeating one digit. Choose a PIN that’s harder to guess.',
+    PinIssue.sequential =>
+      'Avoid a run of numbers like 123456. Choose a PIN that’s harder to guess.',
+    PinIssue.common =>
+      'That PIN is too common. Choose one that’s harder to guess.',
+  };
 }
 
 /// Escalating waits after wrong PINs, then local data is erased.
@@ -55,13 +67,13 @@ abstract final class LockoutPolicy {
   static const maxAttempts = 10;
 
   static Duration? waitAfter(int failures) => switch (failures) {
-        <= 4 => null,
-        5 => const Duration(seconds: 30),
-        6 => const Duration(minutes: 1),
-        7 => const Duration(minutes: 5),
-        8 => const Duration(minutes: 15),
-        _ => const Duration(hours: 1),
-      };
+    <= 4 => null,
+    5 => const Duration(seconds: 30),
+    6 => const Duration(minutes: 1),
+    7 => const Duration(minutes: 5),
+    8 => const Duration(minutes: 15),
+    _ => const Duration(hours: 1),
+  };
 
   static int attemptsBeforeErase(int failures) =>
       (maxAttempts - failures).clamp(0, maxAttempts);

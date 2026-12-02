@@ -5,7 +5,7 @@ class BudgetCategory {
   const BudgetCategory({
     required this.id,
     required this.name,
-    required this.icon,
+    required this.art,
     required this.color,
     required this.budget,
     this.isBill = false,
@@ -13,7 +13,9 @@ class BudgetCategory {
 
   final String id;
   final String name;
-  final IconData icon;
+
+  /// Key of the 3D icon in `assets/art/`, for example `groceries`.
+  final String art;
   final Color color;
 
   /// Budget for one budget period, in kobo.
@@ -24,11 +26,11 @@ class BudgetCategory {
   final bool isBill;
 
   BudgetCategory copyWith({int? budget}) => BudgetCategory(
-        id: id,
-        name: name,
-        icon: icon,
-        color: color,
-        budget: budget ?? this.budget,
-        isBill: isBill,
-      );
+    id: id,
+    name: name,
+    art: art,
+    color: color,
+    budget: budget ?? this.budget,
+    isBill: isBill,
+  );
 }

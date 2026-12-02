@@ -37,7 +37,8 @@ class PinEntry extends StatefulWidget {
   State<PinEntry> createState() => PinEntryState();
 }
 
-class PinEntryState extends State<PinEntry> with SingleTickerProviderStateMixin {
+class PinEntryState extends State<PinEntry>
+    with SingleTickerProviderStateMixin {
   String _pin = '';
   bool _busy = false;
   late final AnimationController _shake = AnimationController(
@@ -203,59 +204,66 @@ class _Keypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      const gap = 22.0;
-      final size = math.min(78.0, (math.min(c.maxWidth, 340) - gap * 2) / 3);
-      Widget row(List<Widget> keys) => Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (i, k) in keys.indexed) ...[
-                  if (i > 0) const SizedBox(width: gap),
-                  SizedBox(width: size, height: size, child: k),
-                ],
+    return LayoutBuilder(
+      builder: (context, c) {
+        const gap = 22.0;
+        final size = math.min(78.0, (math.min(c.maxWidth, 340) - gap * 2) / 3);
+        Widget row(List<Widget> keys) => Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (i, k) in keys.indexed) ...[
+                if (i > 0) const SizedBox(width: gap),
+                SizedBox(width: size, height: size, child: k),
               ],
+            ],
+          ),
+        );
+        Widget digit(String d) => _Key(
+          label: d,
+          semanticLabel: d,
+          enabled: enabled,
+          onTap: () => onDigit(d),
+          child: Text(
+            d,
+            style: const TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w400,
+              fontFeatures: KoloType.tabular,
             ),
-          );
-      Widget digit(String d) => _Key(
-            label: d,
-            semanticLabel: d,
-            enabled: enabled,
-            onTap: () => onDigit(d),
-            child: Text(d,
-                style: const TextStyle(
-                    fontSize: 30, fontWeight: FontWeight.w400, fontFeatures: KoloType.tabular)),
-          );
+          ),
+        );
 
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          row([digit('1'), digit('2'), digit('3')]),
-          row([digit('4'), digit('5'), digit('6')]),
-          row([digit('7'), digit('8'), digit('9')]),
-          row([
-            biometricKind == BiometricKind.none
-                ? const SizedBox.shrink()
-                : _Key(
-                    semanticLabel: 'Unlock with ${biometricKind.label}',
-                    enabled: true,
-                    plain: true,
-                    onTap: onBiometric!,
-                    child: BiometricGlyph(kind: biometricKind, size: 34),
-                  ),
-            digit('0'),
-            _Key(
-              semanticLabel: 'Delete',
-              enabled: enabled && canDelete,
-              plain: true,
-              onTap: onDelete,
-              child: const Icon(CupertinoIcons.delete_left, size: 28),
-            ),
-          ]),
-        ],
-      );
-    });
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            row([digit('1'), digit('2'), digit('3')]),
+            row([digit('4'), digit('5'), digit('6')]),
+            row([digit('7'), digit('8'), digit('9')]),
+            row([
+              biometricKind == BiometricKind.none
+                  ? const SizedBox.shrink()
+                  : _Key(
+                      semanticLabel: 'Unlock with ${biometricKind.label}',
+                      enabled: true,
+                      plain: true,
+                      onTap: onBiometric!,
+                      child: BiometricGlyph(kind: biometricKind, size: 34),
+                    ),
+              digit('0'),
+              _Key(
+                semanticLabel: 'Delete',
+                enabled: enabled && canDelete,
+                plain: true,
+                onTap: onDelete,
+                child: const Icon(CupertinoIcons.delete_left, size: 28),
+              ),
+            ]),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -287,8 +295,8 @@ class _KeyState extends State<_Key> {
 
   @override
   Widget build(BuildContext context) {
-    final fill = context.resolve(KoloColors.keyFill);
-    final pressed = context.resolve(CupertinoColors.systemFill);
+    final fill = context.resolve(KoloColors.surface);
+    final pressed = context.resolve(KoloColors.track);
     return Semantics(
       button: true,
       enabled: widget.enabled,
@@ -307,6 +315,9 @@ class _KeyState extends State<_Key> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: widget.plain ? null : (_down ? pressed : fill),
+              boxShadow: widget.plain || _down
+                  ? null
+                  : KoloShadows.raised(context),
             ),
             alignment: Alignment.center,
             child: DefaultTextStyle.merge(
@@ -325,14 +336,22 @@ class _KeyState extends State<_Key> {
 
 /// The face or fingerprint glyph for the device's biometric.
 class BiometricGlyph extends StatelessWidget {
-  const BiometricGlyph({super.key, required this.kind, this.size = 28, this.color});
+  const BiometricGlyph({
+    super.key,
+    required this.kind,
+    this.size = 28,
+    this.color,
+  });
   final BiometricKind kind;
   final double size;
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? IconTheme.of(context).color ?? context.resolve(KoloColors.label);
+    final c =
+        color ??
+        IconTheme.of(context).color ??
+        context.resolve(KoloColors.label);
     if (kind.isFace) {
       return CustomPaint(size: Size.square(size), painter: _FaceScanPainter(c));
     }
@@ -371,16 +390,18 @@ class _FaceScanPainter extends CustomPainter {
     canvas.drawLine(Offset(s * 0.36, s * 0.36), Offset(s * 0.36, s * 0.44), p);
     canvas.drawLine(Offset(s * 0.64, s * 0.36), Offset(s * 0.64, s * 0.44), p);
     canvas.drawPath(
-        Path()
-          ..moveTo(s * 0.5, s * 0.38)
-          ..lineTo(s * 0.5, s * 0.55)
-          ..lineTo(s * 0.45, s * 0.55),
-        p);
+      Path()
+        ..moveTo(s * 0.5, s * 0.38)
+        ..lineTo(s * 0.5, s * 0.55)
+        ..lineTo(s * 0.45, s * 0.55),
+      p,
+    );
     canvas.drawPath(
-        Path()
-          ..moveTo(s * 0.35, s * 0.66)
-          ..quadraticBezierTo(s * 0.5, s * 0.76, s * 0.65, s * 0.66),
-        p);
+      Path()
+        ..moveTo(s * 0.35, s * 0.66)
+        ..quadraticBezierTo(s * 0.5, s * 0.76, s * 0.65, s * 0.66),
+      p,
+    );
   }
 
   @override

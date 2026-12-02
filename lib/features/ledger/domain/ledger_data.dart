@@ -21,10 +21,10 @@ class Profile {
   String get fullName => '$firstName $lastName';
 
   Profile copyWith({int? expectedIncome}) => Profile(
-        firstName: firstName,
-        lastName: lastName,
-        expectedIncome: expectedIncome ?? this.expectedIncome,
-      );
+    firstName: firstName,
+    lastName: lastName,
+    expectedIncome: expectedIncome ?? this.expectedIncome,
+  );
 }
 
 @immutable
@@ -63,11 +63,10 @@ class LedgerData {
     List<BudgetCategory>? categories,
     List<Txn>? transactions,
     List<SavingsGoal>? goals,
-  }) =>
-      LedgerData(
-        profile: profile ?? this.profile,
-        categories: categories ?? this.categories,
-        transactions: transactions ?? this.transactions,
-        goals: goals ?? this.goals,
-      );
+  }) => LedgerData(
+    profile: profile ?? this.profile,
+    categories: categories ?? this.categories,
+    transactions: transactions ?? this.transactions,
+    goals: goals ?? this.goals,
+  );
 }

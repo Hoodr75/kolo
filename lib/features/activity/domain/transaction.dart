@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:kolo/core/dates/dates.dart';
@@ -37,15 +36,15 @@ class Txn {
   int get signedAmount => isExpense ? -amount : amount;
 
   Txn copyWith({String? categoryId, String? note}) => Txn(
-        id: id,
-        title: title,
-        amount: amount,
-        kind: kind,
-        date: date,
-        categoryId: categoryId ?? this.categoryId,
-        note: note ?? this.note,
-        recurring: recurring,
-      );
+    id: id,
+    title: title,
+    amount: amount,
+    kind: kind,
+    date: date,
+    categoryId: categoryId ?? this.categoryId,
+    note: note ?? this.note,
+    recurring: recurring,
+  );
 }
 
 /// Transactions grouped by calendar day, newest first.

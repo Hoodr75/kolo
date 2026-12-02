@@ -26,7 +26,11 @@ void main() {
     biometrics = FakeBiometricGate();
     clock = TestClock(DateTime(2026, 12, 1, 10));
     container = ProviderContainer(
-      overrides: await testOverrides(vault: vault, biometrics: biometrics, clock: clock),
+      overrides: await testOverrides(
+        vault: vault,
+        biometrics: biometrics,
+        clock: clock,
+      ),
     );
     await settle();
   });
@@ -57,30 +61,33 @@ void main() {
     expect(state().status, AuthStatus.unlocked);
   });
 
-  test('escalates waits after repeated mistakes and survives a restart', () async {
-    await setUpPin();
-    auth().lock();
-    for (var i = 1; i <= 4; i++) {
-      final r = await auth().unlockWithPin('000001');
-      expect(r, isA<PinRejected>());
-      expect((r as PinRejected).lockedUntil, isNull);
-    }
-    final fifth = await auth().unlockWithPin('000001') as PinRejected;
-    expect(fifth.lockedUntil, clock.now.add(const Duration(seconds: 30)));
+  test(
+    'escalates waits after repeated mistakes and survives a restart',
+    () async {
+      await setUpPin();
+      auth().lock();
+      for (var i = 1; i <= 4; i++) {
+        final r = await auth().unlockWithPin('000001');
+        expect(r, isA<PinRejected>());
+        expect((r as PinRejected).lockedUntil, isNull);
+      }
+      final fifth = await auth().unlockWithPin('000001') as PinRejected;
+      expect(fifth.lockedUntil, clock.now.add(const Duration(seconds: 30)));
 
-    // Even the right PIN is refused during the wait.
-    expect(await auth().unlockWithPin('480261'), isA<PinLockedOut>());
+      // Even the right PIN is refused during the wait.
+      expect(await auth().unlockWithPin('480261'), isA<PinLockedOut>());
 
-    // The count is persisted, so restarting the app doesn't reset it.
-    container.invalidate(authProvider);
-    await settle();
-    expect(state().failedAttempts, 5);
-    expect(state().isLockedOut(clock.now), isTrue);
+      // The count is persisted, so restarting the app doesn't reset it.
+      container.invalidate(authProvider);
+      await settle();
+      expect(state().failedAttempts, 5);
+      expect(state().isLockedOut(clock.now), isTrue);
 
-    clock.advance(const Duration(seconds: 31));
-    expect(await auth().unlockWithPin('480261'), isA<PinAccepted>());
-    expect(state().failedAttempts, 0);
-  });
+      clock.advance(const Duration(seconds: 31));
+      expect(await auth().unlockWithPin('480261'), isA<PinAccepted>());
+      expect(state().failedAttempts, 0);
+    },
+  );
 
   test('erases local data on the tenth wrong PIN', () async {
     await setUpPin();

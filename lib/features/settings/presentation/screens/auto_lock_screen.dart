@@ -13,22 +13,30 @@ class AutoLockScreen extends ConsumerWidget {
     return CupertinoPageScaffold(
       backgroundColor: KoloColors.background,
       navigationBar: const CupertinoNavigationBar(
-          middle: Text('Auto-Lock'), previousPageTitle: 'Settings'),
+        middle: Text('Auto-Lock'),
+        previousPageTitle: 'Settings',
+      ),
       child: SafeArea(
         child: ListView(
           children: [
             CupertinoListSection.insetGrouped(
               backgroundColor: KoloColors.background,
               footer: const Text(
-                  'How long Kolo can stay in the background before it asks for your PIN again.'),
+                'How long Kolo can stay in the background before it asks for your PIN again.',
+              ),
               children: [
                 for (final option in AutoLock.values)
                   CupertinoListTile(
                     title: Text(option.label),
                     trailing: option == current
-                        ? Icon(CupertinoIcons.checkmark_alt, color: context.resolve(KoloColors.clay))
+                        ? Icon(
+                            CupertinoIcons.checkmark_alt,
+                            color: context.resolve(KoloColors.clay),
+                          )
                         : null,
-                    onTap: () => ref.read(preferencesProvider.notifier).setAutoLock(option),
+                    onTap: () => ref
+                        .read(preferencesProvider.notifier)
+                        .setAutoLock(option),
                   ),
               ],
             ),

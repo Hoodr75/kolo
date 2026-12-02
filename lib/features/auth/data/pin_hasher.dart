@@ -26,7 +26,9 @@ abstract final class PinHasher {
   static int? testIterations;
 
   static Future<Uint8List> _run((String, Uint8List, int) args) =>
-      testIterations != null ? Future.value(_derive(args)) : compute(_derive, args);
+      testIterations != null
+      ? Future.value(_derive(args))
+      : compute(_derive, args);
 
   static Future<String> hash(String pin, {int? iterations}) async {
     final salt = randomBytes(16);
@@ -59,7 +61,8 @@ abstract final class PinHasher {
   static Uint8List randomBytes(int length) {
     final random = Random.secure();
     return Uint8List.fromList(
-        List<int>.generate(length, (_) => random.nextInt(256)));
+      List<int>.generate(length, (_) => random.nextInt(256)),
+    );
   }
 
   static String randomToken([int bytes = 32]) =>
@@ -74,7 +77,11 @@ Uint8List _derive((String, Uint8List, int) args) {
 /// PBKDF2 (RFC 8018) with HMAC-SHA256.
 @visibleForTesting
 Uint8List pbkdf2Sha256(
-    List<int> password, List<int> salt, int iterations, int keyLength) {
+  List<int> password,
+  List<int> salt,
+  int iterations,
+  int keyLength,
+) {
   final hmac = Hmac(sha256, password);
   const hashLength = 32;
   final blocks = (keyLength + hashLength - 1) ~/ hashLength;

@@ -22,7 +22,7 @@ class SavingsGoal {
   const SavingsGoal({
     required this.id,
     required this.name,
-    required this.icon,
+    required this.art,
     required this.target,
     required this.targetDate,
     required this.monthlyPlan,
@@ -32,7 +32,9 @@ class SavingsGoal {
 
   final String id;
   final String name;
-  final IconData icon;
+
+  /// Key of the 3D icon in `assets/art/`, for example `groceries`.
+  final String art;
   final int target;
   final DateTime targetDate;
 
@@ -54,7 +56,8 @@ class SavingsGoal {
 
   /// Whole months from [now] until the target date, at least 1.
   int monthsLeft(DateTime now) {
-    final months = (targetDate.year - now.year) * 12 +
+    final months =
+        (targetDate.year - now.year) * 12 +
         targetDate.month -
         now.month -
         (targetDate.day < now.day ? 1 : 0);
@@ -81,15 +84,14 @@ class SavingsGoal {
     DateTime? lockedUntil,
     bool clearLock = false,
     int? monthlyPlan,
-  }) =>
-      SavingsGoal(
-        id: id,
-        name: name,
-        icon: icon,
-        target: target,
-        targetDate: targetDate,
-        monthlyPlan: monthlyPlan ?? this.monthlyPlan,
-        contributions: contributions ?? this.contributions,
-        lockedUntil: clearLock ? null : (lockedUntil ?? this.lockedUntil),
-      );
+  }) => SavingsGoal(
+    id: id,
+    name: name,
+    art: art,
+    target: target,
+    targetDate: targetDate,
+    monthlyPlan: monthlyPlan ?? this.monthlyPlan,
+    contributions: contributions ?? this.contributions,
+    lockedUntil: clearLock ? null : (lockedUntil ?? this.lockedUntil),
+  );
 }

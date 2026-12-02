@@ -35,11 +35,13 @@ class Preferences {
   /// Locks after this much inactivity even while the app is open.
   static const idleTimeout = Duration(minutes: 5);
 
-  Preferences copyWith(
-          {bool? hideAmounts, AutoLock? autoLock, int? periodStartDay}) =>
-      Preferences(
-        hideAmounts: hideAmounts ?? this.hideAmounts,
-        autoLock: autoLock ?? this.autoLock,
-        periodStartDay: periodStartDay ?? this.periodStartDay,
-      );
+  Preferences copyWith({
+    bool? hideAmounts,
+    AutoLock? autoLock,
+    int? periodStartDay,
+  }) => Preferences(
+    hideAmounts: hideAmounts ?? this.hideAmounts,
+    autoLock: autoLock ?? this.autoLock,
+    periodStartDay: periodStartDay ?? this.periodStartDay,
+  );
 }

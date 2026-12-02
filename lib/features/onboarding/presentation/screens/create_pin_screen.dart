@@ -10,7 +10,11 @@ enum _PinStep { create, confirm }
 
 /// Creates and confirms the PIN. Also used, with [onFinished], to change it.
 class CreatePinScreen extends ConsumerStatefulWidget {
-  const CreatePinScreen({super.key, this.onFinished, this.title = 'Create a PIN'});
+  const CreatePinScreen({
+    super.key,
+    this.onFinished,
+    this.title = 'Create a PIN',
+  });
 
   /// Called with the confirmed PIN instead of continuing onboarding.
   final Future<void> Function(String pin)? onFinished;
@@ -65,7 +69,8 @@ class _CreatePinScreenState extends ConsumerState<CreatePinScreen> {
     if (!mounted) return true;
     if (ref.read(authProvider).biometricsAvailable) {
       await Navigator.of(context).push(
-          CupertinoPageRoute<void>(builder: (_) => const BiometricOfferScreen()));
+        CupertinoPageRoute<void>(builder: (_) => const BiometricOfferScreen()),
+      );
     } else {
       auth.completeSetup();
     }
@@ -83,25 +88,29 @@ class _CreatePinScreenState extends ConsumerState<CreatePinScreen> {
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: KoloSpace.xl, vertical: KoloSpace.l),
+            padding: const EdgeInsets.symmetric(
+              horizontal: KoloSpace.xl,
+              vertical: KoloSpace.l,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 380),
               child: Column(
                 children: [
                   Semantics(
                     header: true,
-                    child: Text(creating ? widget.title : 'Confirm your PIN',
-                        style: KoloType.title2, textAlign: TextAlign.center),
+                    child: Text(
+                      creating ? widget.title : 'Confirm your PIN',
+                      style: KoloType.title2,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                   const SizedBox(height: KoloSpace.s),
                   Text(
-                    creating
-                        ? 'Choose ${PinPolicy.length} digits you’ll use to unlock Kolo. '
-                            'Don’t reuse your bank card or phone PIN.'
-                        : 'Enter the same ${PinPolicy.length} digits again.',
+                    creating ? 'Not your bank or phone PIN.' : 'One more time.',
                     textAlign: TextAlign.center,
-                    style: KoloType.subheadline
-                        .copyWith(color: context.resolve(KoloColors.secondaryLabel)),
+                    style: KoloType.subheadline.copyWith(
+                      color: context.resolve(KoloColors.secondaryLabel),
+                    ),
                   ),
                   const SizedBox(height: KoloSpace.xxl),
                   PinEntry(

@@ -4,12 +4,21 @@ import 'package:intl/intl.dart';
 /// floating-point rounding. Display rounds to whole naira, the way people
 /// in Nigeria talk about prices.
 abstract final class Money {
-  static final _whole =
-      NumberFormat.currency(locale: 'en_US', symbol: '₦', decimalDigits: 0);
-  static final _exact =
-      NumberFormat.currency(locale: 'en_US', symbol: '₦', decimalDigits: 2);
+  static final _whole = NumberFormat.currency(
+    locale: 'en_US',
+    symbol: '₦',
+    decimalDigits: 0,
+  );
+  static final _exact = NumberFormat.currency(
+    locale: 'en_US',
+    symbol: '₦',
+    decimalDigits: 2,
+  );
   static final _compact = NumberFormat.compactCurrency(
-      locale: 'en_US', symbol: '₦', decimalDigits: 0);
+    locale: 'en_US',
+    symbol: '₦',
+    decimalDigits: 0,
+  );
   static final _grouped = NumberFormat.decimalPattern('en_US');
 
   static const masked = '₦••••••';
@@ -24,6 +33,25 @@ abstract final class Money {
   }
 
   static String compact(int kobo) => _compact.format(kobo / 100);
+
+  /// How people say amounts out loud: "₦950", "₦18.5k", "₦1.25m".
+  static String short(int kobo) {
+    final naira = kobo.abs() / 100;
+    final sign = kobo < 0 ? '−' : '';
+    String trim(double v, int digits) {
+      final s = v.toStringAsFixed(digits);
+      return s.contains('.') ? s.replaceFirst(RegExp(r'\.?0+$'), '') : s;
+    }
+
+    if (naira < 1000) return '$sign₦${naira.round()}';
+    if (naira < 1000000) {
+      return '$sign₦${trim(naira / 1000, naira < 100000 ? 1 : 0)}k';
+    }
+    return '$sign₦${trim(naira / 1000000, 2)}m';
+  }
+
+  /// The number without the ₦, for layouts that set the sign separately.
+  static String digits(int kobo) => _grouped.format((kobo.abs() / 100).round());
 
   /// For screen readers: "18,500 naira".
   static String spoken(int kobo) {

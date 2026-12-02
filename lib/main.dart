@@ -15,11 +15,14 @@ Future<void> main() async {
   if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
 
   final prefs = await SharedPreferencesWithCache.create(
-    cacheOptions: const SharedPreferencesWithCacheOptions(allowList: PrefKeys.all),
+    cacheOptions: const SharedPreferencesWithCacheOptions(
+      allowList: PrefKeys.all,
+    ),
   );
   final vault = PlatformSecureVault();
-  final BiometricGate biometrics =
-      kIsWeb ? NoBiometricGate() : PlatformBiometricGate();
+  final BiometricGate biometrics = kIsWeb
+      ? NoBiometricGate()
+      : PlatformBiometricGate();
 
   // iOS keeps Keychain items after an app is deleted. On the first launch
   // after a fresh install, clear anything left by an earlier install so an
@@ -30,12 +33,14 @@ Future<void> main() async {
     await prefs.setBool(PrefKeys.installed, true);
   }
 
-  runApp(ProviderScope(
-    overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-      secureVaultProvider.overrideWithValue(vault),
-      biometricGateProvider.overrideWithValue(biometrics),
-    ],
-    child: const KoloApp(),
-  ));
+  runApp(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        secureVaultProvider.overrideWithValue(vault),
+        biometricGateProvider.overrideWithValue(biometrics),
+      ],
+      child: const KoloApp(),
+    ),
+  );
 }

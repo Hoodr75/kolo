@@ -59,15 +59,20 @@ class _ChangePinScreenState extends ConsumerState<ChangePinScreen> {
     }
     return CupertinoPageScaffold(
       navigationBar: const CupertinoNavigationBar(
-          middle: Text('Change PIN'), previousPageTitle: 'Settings'),
+        middle: Text('Change PIN'),
+        previousPageTitle: 'Settings',
+      ),
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(KoloSpace.xl),
             child: Column(
               children: [
-                const Text('Enter your current PIN',
-                    style: KoloType.title3, textAlign: TextAlign.center),
+                Text(
+                  'Current PIN',
+                  style: KoloType.title2,
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: KoloSpace.xxl),
                 PinEntry(
                   message: _message,

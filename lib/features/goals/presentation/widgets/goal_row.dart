@@ -9,7 +9,13 @@ import 'package:kolo/shared/widgets/kolo_vessel.dart';
 import 'package:kolo/shared/widgets/row_group.dart';
 
 class GoalRow extends ConsumerWidget {
-  const GoalRow({super.key, required this.goal, required this.now, this.onTap, this.vesselSize = 34});
+  const GoalRow({
+    super.key,
+    required this.goal,
+    required this.now,
+    this.onTap,
+    this.vesselSize = 34,
+  });
   final SavingsGoal goal;
   final DateTime now;
   final VoidCallback? onTap;
@@ -25,7 +31,8 @@ class GoalRow extends ConsumerWidget {
         : '${Money.spoken(goal.saved)} saved of ${Money.spoken(goal.target)}';
     return TapRow(
       onTap: onTap,
-      semanticLabel: '${goal.name}, $percent percent, $spoken'
+      semanticLabel:
+          '${goal.name}, $percent percent, $spoken'
           '${goal.isLocked(now) ? ', locked' : ''}',
       child: Row(
         children: [
@@ -40,19 +47,29 @@ class GoalRow extends ConsumerWidget {
                     Flexible(child: Text(goal.name, style: KoloType.headline)),
                     if (goal.isLocked(now)) ...[
                       const SizedBox(width: 6),
-                      Icon(CupertinoIcons.lock_fill, size: 14, color: secondary),
+                      Icon(
+                        CupertinoIcons.lock_fill,
+                        size: 14,
+                        color: secondary,
+                      ),
                     ],
                   ],
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '${amountLabel(ref, goal.saved)} of ${amountLabel(ref, goal.target)}',
-                  style: KoloType.footnote.copyWith(color: secondary, fontFeatures: KoloType.tabular),
+                  style: KoloType.footnote.copyWith(
+                    color: secondary,
+                    fontFeatures: KoloType.tabular,
+                  ),
                 ),
               ],
             ),
           ),
-          Text('$percent%', style: KoloType.headline.copyWith(fontFeatures: KoloType.tabular)),
+          Text(
+            '$percent%',
+            style: KoloType.headline.copyWith(fontFeatures: KoloType.tabular),
+          ),
           if (onTap != null) const RowChevron(),
         ],
       ),

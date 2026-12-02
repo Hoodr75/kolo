@@ -30,10 +30,22 @@ class _HomeShellState extends State<HomeShell> {
         controller: _controller,
         tabBar: CupertinoTabBar(
           items: const [
-            BottomNavigationBarItem(icon: Icon(CupertinoIcons.house_fill), label: 'Overview'),
-            BottomNavigationBarItem(icon: Icon(CupertinoIcons.chart_pie_fill), label: 'Budgets'),
-            BottomNavigationBarItem(icon: Icon(CupertinoIcons.creditcard_fill), label: 'Activity'),
-            BottomNavigationBarItem(icon: Icon(CupertinoIcons.flag_fill), label: 'Goals'),
+            BottomNavigationBarItem(
+              icon: Icon(CupertinoIcons.house_fill),
+              label: 'Overview',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(CupertinoIcons.chart_pie_fill),
+              label: 'Budgets',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(CupertinoIcons.creditcard_fill),
+              label: 'Activity',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(CupertinoIcons.flag_fill),
+              label: 'Goals',
+            ),
           ],
         ),
         tabBuilder: (context, index) => CupertinoTabView(

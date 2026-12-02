@@ -67,7 +67,8 @@ class PlatformBiometricGate implements BiometricGate {
       }
       // Android: the secret needs Class 3 biometrics; weak-only devices
       // fall back to the PIN.
-      final strong = types.contains(BiometricType.strong) ||
+      final strong =
+          types.contains(BiometricType.strong) ||
           types.contains(BiometricType.fingerprint);
       if (!strong) return BiometricKind.none;
       if (types.contains(BiometricType.fingerprint)) {

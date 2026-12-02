@@ -2,16 +2,16 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:kolo/core/money/money.dart';
 import 'package:kolo/shared/design_system/theme.dart';
+import 'package:kolo/shared/widgets/art.dart';
 
 /// Presents a sheet over the tab bar, the iOS way.
 Future<T?> presentSheet<T>(
   BuildContext context,
   Widget Function(ScrollController controller) builder,
-) =>
-    showCupertinoSheet<T>(
-      context: context,
-      scrollableBuilder: (_, controller) => builder(controller),
-    );
+) => showCupertinoSheet<T>(
+  context: context,
+  scrollableBuilder: (_, controller) => builder(controller),
+);
 
 /// A sheet with Cancel on the leading side and the action on the trailing
 /// side, disabled until the form is valid.
@@ -54,15 +54,21 @@ class SheetScaffold extends StatelessWidget {
             : CupertinoButton(
                 padding: EdgeInsets.zero,
                 onPressed: onAction,
-                child: Text(actionLabel,
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                child: Text(
+                  actionLabel,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
               ),
       ),
       child: SafeArea(
         child: ListView(
           controller: controller,
           padding: EdgeInsets.fromLTRB(
-              context.pageInset, KoloSpace.l, context.pageInset, KoloSpace.xxl),
+            context.pageInset,
+            KoloSpace.l,
+            context.pageInset,
+            KoloSpace.xxl,
+          ),
           children: children,
         ),
       ),
@@ -97,7 +103,10 @@ class NairaInputFormatter extends TextInputFormatter {
   static const maxDigits = 10; // ₦9,999,999,999
 
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     var digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
     digits = digits.replaceFirst(RegExp(r'^0+'), '');
     if (digits.length > maxDigits) return oldValue;
@@ -146,7 +155,8 @@ class AmountField extends StatelessWidget {
                 autofocus: autofocus,
                 placeholder: '0',
                 placeholderStyle: style.copyWith(
-                    color: context.resolve(CupertinoColors.placeholderText)),
+                  color: context.resolve(CupertinoColors.placeholderText),
+                ),
                 style: style,
                 keyboardType: TextInputType.number,
                 inputFormatters: [NairaInputFormatter()],
@@ -170,14 +180,16 @@ class ChoiceChip extends StatelessWidget {
   const ChoiceChip({
     super.key,
     required this.label,
-    required this.icon,
+    required this.art,
     required this.color,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
-  final IconData icon;
+
+  /// 3D icon key from assets/art.
+  final String art;
   final Color color;
   final bool selected;
   final VoidCallback onTap;
@@ -209,7 +221,9 @@ class ChoiceChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(selected ? CupertinoIcons.checkmark_alt : icon, size: 18, color: tint),
+              selected
+                  ? Icon(CupertinoIcons.checkmark_alt, size: 18, color: tint)
+                  : Art(art, size: 22),
               const SizedBox(width: 6),
               Flexible(child: Text(label, style: KoloType.subheadline)),
             ],

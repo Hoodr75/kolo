@@ -27,55 +27,99 @@ class CategoryProgressRow extends ConsumerWidget {
         ? 'amounts hidden'
         : '${Money.spoken(p.left.abs())} $amountWord of ${Money.spoken(p.budget)}';
 
+    final attention = status.needsAttention;
+    final tone = context.resolve(
+      attention ? StatusLabel.colorFor(status) : KoloColors.label,
+    );
+    final String word;
+    final int figure;
+    switch (status) {
+      case PaceStatus.over:
+        word = 'over';
+        figure = -p.left;
+      case PaceStatus.paid:
+        word = 'paid';
+        figure = p.spent;
+      case PaceStatus.upcoming:
+        word = 'due';
+        figure = p.left;
+      case PaceStatus.onTrack:
+      case PaceStatus.atRisk:
+        word = 'left';
+        figure = p.left;
+    }
+
     return TapRow(
       onTap: onTap,
       semanticLabel: '${p.category.name}, ${status.label}, $spoken',
       child: Row(
         children: [
-          CategoryBadge(p.category, size: 40),
-          const SizedBox(width: KoloSpace.m),
+          CategoryBadge(p.category, size: 44),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(p.category.name, style: KoloType.headline),
-                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: KoloSpace.s,
+                    children: [
+                      Text(
+                        p.category.name,
+                        style: KoloType.callout.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            if (attention)
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: Icon(
+                                    StatusLabel.iconFor(status),
+                                    size: 14,
+                                    color: tone,
+                                  ),
+                                ),
+                              ),
+                            TextSpan(
+                              text: amountLabel(ref, figure, short: true),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: tone,
+                              ),
+                            ),
+                            TextSpan(
+                              text: ' $word',
+                              style: TextStyle(color: secondary),
+                            ),
+                          ],
+                        ),
+                        style: KoloType.subheadline.copyWith(
+                          fontFeatures: KoloType.tabular,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
                 PaceBar(
                   value: p.ratio,
-                  color: StatusLabel.colorFor(status) == KoloColors.secondaryLabel
-                      ? p.category.color
-                      : StatusLabel.colorFor(status),
+                  color: attention
+                      ? StatusLabel.colorFor(status)
+                      : p.category.color,
                   marker: p.category.isBill ? null : p.elapsed,
-                ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: KoloSpace.m,
-                  runSpacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    StatusLabel(status),
-                    Text.rich(
-                      TextSpan(
-                        style: KoloType.footnote.copyWith(color: secondary),
-                        children: [
-                          TextSpan(
-                            text: amountLabel(ref, p.left.abs()),
-                            style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: context.resolve(KoloColors.label)),
-                          ),
-                          TextSpan(text: ' $amountWord of '),
-                          TextSpan(text: amountLabel(ref, p.budget)),
-                        ],
-                      ),
-                      style: const TextStyle(fontFeatures: KoloType.tabular),
-                    ),
-                  ],
+                  height: 6,
                 ),
               ],
             ),
           ),
-          if (onTap != null) const RowChevron(),
         ],
       ),
     );
