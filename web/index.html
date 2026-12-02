@@ -1,46 +1,89 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Kolo: budgets and savings goals, private by design.">
+  <meta name="theme-color" content="#F4F2EF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#110F0E" media="(prefers-color-scheme: dark)">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Kolo">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <!-- Start the big downloads straight away instead of one after another. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preload" href="main.dart.js" as="script">
 
   <title>Kolo</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    :root { --bg: #F4F2EF; --ink: #1C1714; --soft: #6B625B; --clay: #A2462A; --track: #EAE5DF; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #110F0E; --ink: #F5F0EB; --soft: #A69C94; --clay: #F2946E; --track: #2B2623; }
+    }
+    html, body { margin: 0; height: 100%; background: var(--bg); }
+    #splash {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px;
+      background: var(--bg); color: var(--ink);
+      font: 600 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: opacity .35s ease-out;
+    }
+    #splash.gone { opacity: 0; pointer-events: none; }
+    #splash h1 { margin: 0; font-size: 30px; letter-spacing: -0.02em; }
+    #splash .bar { width: 120px; height: 4px; border-radius: 4px; background: var(--track); overflow: hidden; }
+    #splash .bar::after {
+      content: ""; display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--clay);
+      animation: slide 1.2s cubic-bezier(.23,1,.32,1) infinite;
+    }
+    #splash .note { color: var(--soft); font-weight: 500; font-size: 13px; min-height: 18px; text-align: center; padding: 0 24px; }
+    @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    @media (prefers-reduced-motion: reduce) { #splash .bar::after { animation: none; width: 100%; opacity: .5; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <!-- Shown instantly while the app downloads; removed on Flutter's first frame. -->
+  <div id="splash" role="status" aria-live="polite">
+    <svg width="72" height="83" viewBox="0 0 64 74" aria-hidden="true">
+      <defs>
+        <radialGradient id="body" cx=".3" cy=".35" r=".9"><stop offset="0" stop-color="#F7EBDD"/><stop offset="1" stop-color="#D9BFA3"/></radialGradient>
+        <radialGradient id="fill" cx=".3" cy=".4" r="1"><stop offset="0" stop-color="#E0754A"/><stop offset="1" stop-color="#8E3A20"/></radialGradient>
+        <clipPath id="pot"><path d="M24.9 1.5Q32 -.7 39.1 1.5Q40.4 5.2 37.4 8.1V11.8Q41 16.3 64 21.5V42.9Q64 74 32 74Q0 74 0 42.9V21.5Q23 16.3 26.6 11.8V8.1Q23.6 5.2 24.9 1.5Z"/></clipPath>
+      </defs>
+      <ellipse cx="32" cy="73" rx="25" ry="3" fill="#2A1A10" opacity=".15"/>
+      <g clip-path="url(#pot)">
+        <rect width="64" height="74" fill="url(#body)"/>
+        <rect y="33" width="64" height="41" fill="url(#fill)"/>
+      </g>
+      <rect x="25" y="1.6" width="14" height="2.4" rx="1.2" fill="#5A2A18"/>
+    </svg>
+    <h1>Kolo</h1>
+    <div class="bar"></div>
+    <div class="note" id="splash-note"></div>
+  </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <script>
+    (function () {
+      var splash = document.getElementById('splash');
+      var note = document.getElementById('splash-note');
+      var slow = setTimeout(function () {
+        note.textContent = 'Slow connection. Still loading…';
+      }, 8000);
+      window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(slow);
+        splash.classList.add('gone');
+        setTimeout(function () { splash.remove(); }, 400);
+      });
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
