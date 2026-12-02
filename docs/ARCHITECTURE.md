@@ -2,7 +2,7 @@
 
 ## Client
 
-Kolo uses the same per-feature layout as Stackly. Each feature has three
+Kolo uses a feature-first layout. Each feature has three
 folders:
 
 - `data/`: repositories and platform services.
@@ -56,8 +56,7 @@ edge, in `Money`.
 **No money moves in Kolo.** "Add Money" records a contribution; it never
 transfers funds. Kolo is a personal tracker with one owner per dataset, so
 **Cloud Firestore** is the right store. There is no server to run, sync
-works offline by default, and per-user security rules protect the data. The
-Stackly pattern of a Postgres double-entry ledger is only needed once an app
+works offline by default, and per-user security rules protect the data. A Postgres double-entry ledger is only needed once an app
 actually holds or moves money.
 
 ```mermaid
