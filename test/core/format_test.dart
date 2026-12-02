@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kolo/core/format.dart';
-import 'package:kolo/ui/sheet.dart';
+import 'package:kolo/core/dates/dates.dart';
+import 'package:kolo/core/money/money.dart';
+import 'package:kolo/shared/widgets/sheet.dart';
 
 void main() {
   group('Money', () {

@@ -1,79 +1,116 @@
 # Architecture
 
-## Today: the Flutter client
+## Client
+
+Kolo uses the same per-feature layout as Stackly. Each feature has three
+folders:
+
+- `data/`: repositories and platform services.
+- `domain/`: models and pure business rules, with no Flutter widgets.
+- `presentation/`: controllers, screens and widgets.
+
+Anything used across features lives in `core/`. Shared design tokens and
+widgets live in `shared/`.
 
 ```
 lib/
-├── main.dart              Bootstrap: secure storage, reinstall wipe, provider overrides
-├── app.dart               Session rules: auto-lock, idle timeout, app-switcher shield, lock overlay
-├── core/                  Design tokens (theme.dart), money and date formatting (format.dart)
-├── data/                  Models, budget periods, demo seed, LedgerRepository interface
-├── security/              PIN policy and hashing, Keychain/Keystore vaults, biometric gate, AuthController
-├── state/                 Riverpod providers: ledger (optimistic updates), insights, preferences
-├── ui/                    Shared components: rows, charts, kolo vessel, PIN pad, sheets
-└── features/              onboarding · lock · overview · budgets · activity · goals · settings
+├── main.dart                       Bootstrap: storage, reinstall wipe, provider overrides
+├── app/app.dart                    Session rules: auto-lock, idle timeout, app-switcher shield, lock overlay
+├── core/
+│   ├── money/money.dart            Money formatting (integer kobo in, ₦ out)
+│   ├── dates/dates.dart            Date formatting
+│   ├── storage/secure_vault.dart   Keychain / Keystore wrapper
+│   └── providers.dart              Clock, vault, biometrics, preferences providers
+├── shared/
+│   ├── design_system/theme.dart    Colour, type and spacing tokens
+│   └── widgets/                    Cards, buttons, sheets, rows, amount text, kolo vessel
+└── features/
+    ├── ledger/                     Data shared by every money feature
+    │   ├── data/                   LedgerRepository (demo, later Firestore), demo seed
+    │   ├── domain/                 LedgerData, Profile
+    │   └── presentation/controllers/   LedgerController (optimistic updates)
+    ├── budgets/                    domain: BudgetCategory, BudgetPeriod, PeriodSummary (safe to spend, pace)
+    ├── activity/                   domain: Txn, groupByDay · presentation: list, detail, add sheet
+    ├── goals/                      domain: SavingsGoal, Contribution · presentation: list, detail, sheets
+    ├── auth/                       domain: PIN policy, auth state · data: PIN hashing, biometric gate
+    │                               presentation: AuthController, lock screen, PIN pad, re-auth sheet
+    ├── onboarding/                 welcome, create PIN, biometric offer
+    ├── overview/                   home screen and safe-to-spend card
+    ├── settings/                   domain: Preferences · presentation: settings screens
+    └── shell/                      tab bar
 ```
+
+The `test/` folder mirrors this layout (`test/features/auth/...`,
+`test/features/budgets/...`), plus app-level flow and layout tests in
+`test/app/`.
 
 **State:** Riverpod 3. `AuthController` is a small state machine:
 `loading → needsSetup | locked ⇄ unlocked`. `LedgerController` applies each
-change to the screen immediately, then rolls it back if the repository write
-fails.
+change to the screen immediately, then rolls it back if the write fails.
 
 **Money:** stored as integer kobo everywhere. Formatting happens only at the
 edge, in `Money`.
 
-**Data boundary:** every read and write goes through `LedgerRepository`.
-`DemoLedgerRepository` serves deterministic sample data (stable per budget
-period, always relative to today), with a simulated network delay. Swapping
-in an API-backed implementation needs no UI changes.
+## Backend: Firebase on Google Cloud
 
-**Testing:** 40 tests cover the security logic, budget maths, formatting and
-end-to-end flows:
-
-- PBKDF2 output checked against published test vectors.
-- Lockout escalation, persistence across restarts and erasure.
-- Biometric unlock with a forged result, a changed enrolment and a cancel.
-- Safe-to-spend and pace maths.
-- First run → PIN → Overview → lock → unlock.
-- Layout with no overflow at 320 pt and 200% text, at default text, and on tablet.
-
-## Next: backend on Google Cloud (proposed)
+**No money moves in Kolo.** "Add Money" records a contribution; it never
+transfers funds. Kolo is a personal tracker with one owner per dataset, so
+**Cloud Firestore** is the right store. There is no server to run, sync
+works offline by default, and per-user security rules protect the data. The
+Stackly pattern of a Postgres double-entry ledger is only needed once an app
+actually holds or moves money.
 
 ```mermaid
 flowchart LR
-  app[Kolo app<br/>iOS · Android] -- App Check token + ID token --> lb[Cloud Load Balancing<br/>+ Cloud Armor]
-  lb --> api[Kolo API<br/>Cloud Run]
-  api --> sql[(Cloud SQL<br/>PostgreSQL)]
-  api --> kms[Cloud KMS<br/>field encryption keys]
-  api --> sm[Secret Manager]
-  api --> ps[Pub/Sub] --> worker[Cloud Run jobs<br/>bank-feed sync, insights]
-  idp[Identity Platform] -. verifies .-> api
-  app -. sign-in .-> idp
-  api --> log[Cloud Logging<br/>PII-redacted] --> mon[Cloud Monitoring<br/>alerts]
+  app[Kolo app] -- Firebase Auth ID token + App Check --> fs[(Cloud Firestore)]
+  app -. sign-in .-> auth[Firebase Auth<br/>Apple · Google · phone]
+  fs -- daily export --> bq[(BigQuery)]
+  fs -. triggers .-> fn[Cloud Functions<br/>optional: totals, reminders]
 ```
 
-| Concern | Choice | Why |
-| --- | --- | --- |
-| Accounts | **Identity Platform** (phone number + passkeys) | Managed, supports passkeys and multi-factor authentication, and issues ID tokens the API verifies. |
-| API | **Cloud Run**, stateless, behind HTTPS Load Balancing with **Cloud Armor** | Scales to zero for a young product. Cloud Armor adds WAF rules and rate limits. |
-| Ledger store | **Cloud SQL for PostgreSQL** | A ledger needs ACID transactions, constraints and integer-kobo columns. Use a private IP and IAM database authentication. |
-| Sensitive fields | **Cloud KMS** envelope encryption | Account numbers and notes are encrypted at the field level, with keys rotated by KMS. |
-| Client integrity | **Firebase App Check** (App Attest, Play Integrity) | The API rejects calls from modified or emulated clients. |
-| Async work | **Pub/Sub** with **Cloud Run jobs** | Bank-feed imports (a Nigerian open-banking provider) and nightly insights. |
-| Secrets | **Secret Manager** | No secrets in images or environment files. |
-| Observability | Cloud Logging (with PII redaction in the API), Cloud Monitoring, Error Reporting | |
-| Region | Choose with legal review of the Nigeria Data Protection Act 2023 | Data residency and cross-border transfer rules decide this. `africa-south1` (Johannesburg) is the nearest GCP region to Nigeria. |
-| CI/CD | Cloud Build → Artifact Registry → Cloud Run, with Workload Identity Federation for GitHub Actions | No long-lived service-account keys. |
+| Concern | Choice |
+| --- | --- |
+| Accounts | **Firebase Auth**: Sign in with Apple, Google, or phone number. Sign-in only comes in at backup or sync time, so the app stays usable without an account. |
+| Data | **Cloud Firestore** in Native mode. All data sits under `users/{uid}`, and every read and write is owner-only. See [`firestore/firestore.rules`](../firestore/firestore.rules). |
+| Client integrity | **Firebase App Check** with App Attest on iOS and Play Integrity on Android. |
+| Offline | Firestore's on-device cache, which is on by default on mobile. Writes queue while offline and sync later. |
+| Totals | Worked out on the device. A budget period has a few hundred transactions at most. Cloud Functions are only needed for push reminders. |
+| Analytics | The managed export from Firestore to BigQuery, with no personal data in dashboards. |
+| Location | The nearest Firestore location that the Nigeria Data Protection Act 2023 allows. Decide with legal review. |
 
-### API sketch
+### Data model
 
 ```
-POST /v1/session/unlock        device-bound unlock → short-lived access token
-GET  /v1/ledger?period=…       categories, transactions, goals for a period
-POST /v1/transactions          idempotency key required
-PATCH /v1/categories/{id}      budget
-POST /v1/goals/{id}/contributions
-POST /v1/goals/{id}/lock:break step-up token required
+users/{uid}
+  firstName, lastName, expectedIncomeKobo, periodStartDay, createdAt
+
+users/{uid}/categories/{categoryId}
+  name, icon, color, budgetKobo, isBill, sort
+
+users/{uid}/transactions/{txnId}
+  title, amountKobo (int > 0), kind ('expense' | 'income'),
+  categoryId?, date (timestamp), note?, recurring, createdAt, updatedAt
+
+users/{uid}/goals/{goalId}
+  name, icon, targetKobo, targetDate, monthlyPlanKobo, lockedUntil?, savedKobo
+
+users/{uid}/goals/{goalId}/contributions/{contributionId}
+  amountKobo (non-zero; negative = withdrawal), date, label
 ```
 
-Every write takes an `Idempotency-Key` header, because mobile networks retry.
+- Amounts are **integers in kobo**. The security rules reject anything else.
+- `savedKobo` on a goal is a running total. It's updated in the same Firestore
+  transaction (`runTransaction`) that writes the contribution.
+- The Activity tab queries `transactions` with `where(date >= periodStart,
+  date < periodEnd)` and `orderBy(date, desc)`. That needs only the
+  automatic single-field index.
+- IDs are generated on the client (`doc().id`), so a write retried while
+  offline can't create a duplicate.
+
+### Swapping it in
+
+`FirestoreLedgerRepository` will implement the existing `LedgerRepository`
+interface in `features/ledger/data/`. No screen changes. Adding it brings
+in `firebase_core`, `firebase_auth`, `cloud_firestore` and
+`firebase_app_check`, and raises the minimum iOS version to what the
+Firebase SDK requires.

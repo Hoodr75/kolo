@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:kolo/security/pin_hasher.dart';
-import 'package:kolo/security/vaults.dart';
-import 'package:kolo/state/providers.dart';
+import 'package:kolo/core/providers.dart';
+import 'package:kolo/core/storage/secure_vault.dart';
+import 'package:kolo/features/auth/data/biometric_gate.dart';
+import 'package:kolo/features/auth/data/pin_hasher.dart';
+import 'package:kolo/features/auth/domain/auth_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';

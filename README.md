@@ -8,8 +8,9 @@ the clay *kolo* money box, and every savings goal is drawn as one that fills
 as you save.
 
 > Frontend preview. All data is generated sample data for a fictional person.
-> The backend on Google Cloud is designed but not built yet (see
-> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+> The backend (Firebase Auth and Cloud Firestore) is designed but not built
+> yet. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
+> [firestore/firestore.rules](firestore/firestore.rules).
 
 | Overview | Budgets | Activity | Goals |
 | --- | --- | --- | --- |
@@ -90,7 +91,6 @@ crypto · intl · shared_preferences
 
 ## Project layout
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short: `security/`
-holds authentication and storage, `state/` holds Riverpod state and the
-budget maths, `ui/` holds shared components and charts, and `features/` holds
-one folder per screen area.
+Each feature has its own folder split into `data/`, `domain/` and
+`presentation/`, with shared plumbing in `core/` and `shared/`. Details are in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

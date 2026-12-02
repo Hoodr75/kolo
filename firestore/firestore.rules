@@ -1,0 +1,95 @@
+rules_version = '2';
+
+// Kolo: Cloud Firestore security rules.
+//
+// 1. Default deny. Only the signed-in owner can read or write anything
+//    under users/{uid}.
+// 2. Money is integer kobo. Types, enums and lengths are checked on write.
+// 3. A locked goal can't receive withdrawals, and its lock can only be
+//    removed after a recent sign-in (re-authentication within 5 minutes).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function recentlyAuthenticated() {
+      return request.time < timestamp.value(request.auth.token.auth_time * 1000)
+          + duration.value(5, 'm');
+    }
+    function kobo(v) { return v is int; }
+    function positiveKobo(v) { return v is int && v > 0; }
+    function text(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function optionalText(data, key, max) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= max);
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && text(request.resource.data.firstName, 60)
+        && kobo(request.resource.data.expectedIncomeKobo)
+        && request.resource.data.periodStartDay is int
+        && request.resource.data.periodStartDay >= 1
+        && request.resource.data.periodStartDay <= 28;
+      allow delete: if isOwner(uid) && recentlyAuthenticated();
+
+      match /categories/{categoryId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && text(request.resource.data.name, 40)
+          && kobo(request.resource.data.budgetKobo)
+          && request.resource.data.budgetKobo >= 0
+          && request.resource.data.isBill is bool;
+      }
+
+      match /transactions/{txnId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && text(request.resource.data.title, 80)
+          && positiveKobo(request.resource.data.amountKobo)
+          && request.resource.data.kind in ['expense', 'income']
+          && request.resource.data.date is timestamp
+          && optionalText(request.resource.data, 'note', 280);
+      }
+
+      match /goals/{goalId} {
+        function wasLocked() {
+          return resource.data.lockedUntil != null && request.time < resource.data.lockedUntil;
+        }
+        function lockRemoved() {
+          return wasLocked() && (request.resource.data.lockedUntil == null
+              || request.resource.data.lockedUntil != resource.data.lockedUntil);
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && text(request.resource.data.name, 40)
+          && positiveKobo(request.resource.data.targetKobo)
+          && kobo(request.resource.data.monthlyPlanKobo)
+          && request.resource.data.savedKobo == 0;
+        allow update: if isOwner(uid)
+          && positiveKobo(request.resource.data.targetKobo)
+          && kobo(request.resource.data.savedKobo)
+          && request.resource.data.savedKobo >= 0
+          && (!lockRemoved() || recentlyAuthenticated());
+        allow delete: if isOwner(uid) && !wasLocked();
+
+        match /contributions/{contributionId} {
+          function goal() { return get(/databases/$(database)/documents/users/$(uid)/goals/$(goalId)).data; }
+          function goalLocked() { return goal().lockedUntil != null && request.time < goal().lockedUntil; }
+
+          allow read: if isOwner(uid);
+          allow create: if isOwner(uid)
+            && kobo(request.resource.data.amountKobo)
+            && request.resource.data.amountKobo != 0
+            && request.resource.data.date is timestamp
+            && text(request.resource.data.label, 40)
+            // No withdrawals from a locked goal.
+            && (request.resource.data.amountKobo > 0 || !goalLocked());
+          // History is append-only.
+          allow update, delete: if false;
+        }
+      }
+    }
+  }
+}

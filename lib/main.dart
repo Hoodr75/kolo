@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kolo/app/app.dart';
+import 'package:kolo/core/providers.dart';
+import 'package:kolo/core/storage/secure_vault.dart';
+import 'package:kolo/features/auth/data/biometric_gate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'app.dart';
-import 'security/vaults.dart';
-import 'state/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
